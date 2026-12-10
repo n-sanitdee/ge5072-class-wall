@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the Realtime Database rules document shared by Hakoot and Ladpet.
 
-The database has ONE rules document. This script keeps Hakoot's part (games/, index/) exactly as it is in
-../ge5072-live-quiz/database.rules.json and replaces the wall part (walls/, wallIndex/), then writes the merged
-document to BOTH repos' database.rules.json. Publish that file in the Firebase console afterwards.
+The database has ONE rules document. This script keeps every non-wall part exactly as it is in
+../ge5072-live-quiz/database.rules.json (Hakoot's games/ and index/, and wnvMeet/ for the World News & Views committee
+page, written by ../wnv-committee/scripts/add-rules.py) and replaces the wall part (walls/, wallIndex/), then writes
+the merged document to BOTH repos' database.rules.json. Publish that file in the Firebase console afterwards.
 
     python3 scripts/merge-rules.py [path/to/ge5072-live-quiz]
 """
