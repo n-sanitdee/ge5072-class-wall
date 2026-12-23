@@ -1,6 +1,7 @@
-# Ladpet — the GE5072 class wall
+# Ladpet — the class wall
 
-**Ladpet** (Mew's name for it, 22 Oct 2026; the repo keeps its first name, `ge5072-class-wall`) is a live class wall for GE5072/GE072 Business English, in the spirit of Padlet / Poll Everywhere. The teacher opens a
+**Ladpet** (Mew's name for it, 22 Oct 2026; the repo keeps its first name, `ge5072-class-wall`) is a live class wall for GE5071/GE071 and GE5072/GE072 at UTCC, in the spirit of Padlet / Poll Everywhere. The web
+address keeps the old name because old posts and QR codes point to it; the screens show the course of the open wall. The teacher opens a
 wall on the projector. **Participants first** (Mew, 27 Oct 2026): the first phone of a pair / group types everyone's
 nicknames; the others tap their own name under the group. Every member then writes the **same post from their own
 phone** (changes save as they type and merge, Google-Docs style), presses **Post on Ladpet**, and can keep editing
@@ -19,7 +20,19 @@ Students don't install anything or log in.
 
 ---
 
-## Built-in activities
+## One folder per course (23 Dec 2026)
+
+The teacher page has two folders, each with its own walls list and "New wall" form ([`COURSES`](src/lib/types.ts)):
+
+- **GE5071 · Semester 2/2026** (open): sections BS11, TS57, BS15, and TS61, and the wall for your own question. No
+  built-in activities yet. Use the slide name as the title, for example *Wk 3 · 1D · A One-Day Menu*.
+- **GE5072 · Semester 1/2026** (closed): the activities below, their six sections, and all the saved boards.
+
+BS11 is a section in both courses, so a GE5071 wall stores its section as `GE5071 BS11` (a GE5072 wall keeps the bare
+code). The boards archiver only publishes bare GE5072 codes: **GE5071 walls are not published on the boards site**.
+Press **Save the Ladpet** to keep a copy.
+
+## Built-in activities (GE5072)
 
 | Week | Activity | Who | Post | On the phone |
 |---|---|---|---|---|
@@ -54,7 +67,7 @@ them for 24 hours instead of 6 (`REVIEW_STALE_MS`) so a late run still finds the
 **Before class:** open the teacher link on the projector laptop (bookmark it). Chrome, Edge or Safari; ⛶ = full
 screen.
 
-1. **Pick your section and the activity**, then **Open Ladpet**. The screen shows the QR code, the web address
+1. **Open the course folder, pick your section and the activity** (GE5071: type a title and a question), then **Open Ladpet**. The screen shows the QR code, the web address
    and a 6-digit wall code.
 2. **Students scan and join.** The first phone of each pair / group types the members' nicknames (group name
    optional — e.g. the company); the others choose **My group is already here** and tap their name (or **+ me**).
@@ -131,6 +144,7 @@ npm run dev:emu        # app on http://localhost:5174 (students) and http://loca
 python3 scripts/merge-rules.py           # after changing the wall's rules: rewrite both repos' database.rules.json
 node tests/rules-test.ts                 # security rules (89 checks)
 node tests/load-test.ts --pairs 30       # 30 pairs posting photos on one wall
+node tests/course-test.ts                # the two course folders, a GE5071 wall beside a GE5072 wall
 node tests/browser-test.ts               # projector + Android + iPhone screens, screenshots in tests/out/screens
 node tests/rules-test.ts --live          # the rules checks against the real project
 node tests/load-test.ts --pairs 30 --live

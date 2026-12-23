@@ -35,6 +35,10 @@ html:not(.is-host) body {
 .phone.sec-TS66 { --accent: #7c3aed; --accent-deep: #5b21b6; --accent-soft: #efe5ff; --hi: #db2777; }
 .phone.sec-CA50 { --accent: #2563eb; --accent-deep: #1e40af; --accent-soft: #dfe9ff; --hi: #db2777; }
 .phone.sec-AC21 { --accent: #15803d; --accent-deep: #14532d; --accent-soft: #daf5e2; --hi: #db2777; }
+/* GE5071 (BS11 is in both courses) */
+.phone.sec-TS57 { --accent: #2563eb; --accent-deep: #1e40af; --accent-soft: #dfe9ff; --hi: #db2777; }
+.phone.sec-BS15 { --accent: #db2777; --accent-deep: #9d174d; --accent-soft: #ffe0ec; --hi: #6d4aff; }
+.phone.sec-TS61 { --accent: #0d9488; --accent-deep: #115e59; --accent-soft: #d5f5ef; --hi: #db2777; }
 
 .phone h1,
 .phone h2,

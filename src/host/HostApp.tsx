@@ -3,10 +3,10 @@ import {backend, configured} from '../backend.ts';
 import {buildWallHtml, download, exportFileName} from '../lib/export.ts';
 import {openDatabase, signInHost} from '../lib/fb.ts';
 import {GOOD_P, NINE, PRESETS, type Preset, assignable, fullTitle, getPreset, titleParts, whoWord} from '../lib/presets.ts';
-import {FALLBACK_STALE_MS, SECTIONS, type PresetId, isPosted} from '../lib/types.ts';
+import {COURSES, type CourseId, FALLBACK_STALE_MS, type PresetId, isPosted, parseSection, sectionLabel, sectionValue} from '../lib/types.ts';
 import type {Database} from 'firebase/database';
 import {type HostView, WallHost, orderedTeams, revealBlocker} from '../lib/wall-host.ts';
-import {BoardView, type WallRow, WallList} from './WallList.tsx';
+import {BoardView, type WallRow, WallList, useWalls} from './WallList.tsx';
 import {APP_NAME, CARD_TINTS, ChartCard, DbImage, PostBody, Rich, Spinner, formatCode} from '../ui/common.tsx';
 import {cachedPool} from '../lib/pool.ts';
 import {type Handout, parseJson} from '../lib/review.ts';
@@ -133,7 +133,7 @@ export default function HostApp() {
         if (getPreset(w.preset).review) h.setPool(cachedPool());
         store.set({code: h.view.code, section: w.section});
         store.remember({code: h.view.code, section: w.section, title: fullTitle(getPreset(w.preset), h.view.pub.title), createdAt: h.view.createdAt});
-        store.rememberSection(w.section);
+        if (parseSection(w.section).course === 'GE5072') store.rememberSection(w.section);
         setHost(h);
       }}
       onEnter={async (code, mine) => {
@@ -148,6 +148,9 @@ export default function HostApp() {
 }
 
 // ─────────────────────────────────────────────────────────── setup
+type OpenWall = (w: {preset: PresetId; section: string; title?: string; prompt?: string; photo?: boolean}) => Promise<void>;
+
+/** The teacher page: one folder per course, each with its walls and its "New wall" form (Mew, 23 Dec 2026). */
 function Setup({
   db,
   uid,
@@ -157,12 +160,46 @@ function Setup({
 }: {
   db: Database;
   uid: string;
-  onOpen: (w: {preset: PresetId; section: string; title?: string; prompt?: string; photo?: boolean}) => Promise<void>;
+  onOpen: OpenWall;
   onEnter: (code: string, mine: boolean) => Promise<boolean>;
   onBoard: (row: WallRow) => void;
 }) {
-  const [section, setSection] = useState(store.lastSection());
-  const [presetId, setPresetId] = useState<PresetId | ''>('');
+  const {rows, drop} = useWalls(db, uid, store.history(), store.forget);
+  return (
+    <div className="host setup">
+      <header className="setup-head">
+        <Logo />
+        <div>
+          <h1>{APP_NAME}</h1>
+          <p>Class wall · each pair or group types its members' nicknames, then writes ONE post together — every member can edit it from their own phone.</p>
+        </div>
+      </header>
+      {COURSES.map((c) => {
+        const mine = rows?.filter((r) => parseSection(r.section).course === c.id) ?? null;
+        const open = mine?.filter((r) => r.open).length ?? 0;
+        return (
+          <details key={c.id} className="course" id={`course-${c.id}`} open={c.current}>
+            <summary>
+              {c.id} · Semester {c.semester}
+              <small>{c.sections.join(', ')}</small>
+              {open > 0 && <span className="wl-status open">● {open} open</span>}
+            </summary>
+            <div className="course-body">
+              <WallList course={c.id} rows={mine} drop={drop} onEnter={onEnter} onBoard={onBoard} onForget={store.forget} />
+              <NewWall course={c.id} sections={c.sections} onOpen={onOpen} />
+            </div>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
+/** GE5072 has its week activities; GE5071 has only the wall for the teacher's own question, so its form is open. */
+function NewWall({course, sections, onOpen}: {course: CourseId; sections: string[]; onOpen: OpenWall}) {
+  const only = course === 'GE5071' ? 'custom' : '';
+  const [section, setSection] = useState(course === 'GE5072' ? store.lastSection() : '');
+  const [presetId, setPresetId] = useState<PresetId | ''>(only);
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('');
   const [photo, setPhoto] = useState(false);
@@ -179,7 +216,7 @@ function Setup({
     try {
       await onOpen({
         preset: preset.id,
-        section,
+        section: sectionValue(course, section),
         ...(preset.id === 'custom' ? {title: title.trim(), prompt: prompt.trim(), photo} : {}),
       });
     } catch (e) {
@@ -197,18 +234,8 @@ function Setup({
   ];
 
   return (
-    <div className="host setup">
-      <header className="setup-head">
-        <Logo />
-        <div>
-          <h1>{APP_NAME}</h1>
-          <p>GE5072 class wall · each pair or group types its members' nicknames, then writes ONE post together — every member can edit it from their own phone. Posts stay hidden — only names show — until everyone has posted (the custom wall shows posts straight away).</p>
-        </div>
-      </header>
-
-      <WallList db={db} uid={uid} history={store.history()} onEnter={onEnter} onBoard={onBoard} onForget={store.forget} />
-
-      <h2 className="new-wall-head" id="new-wall">
+    <>
+      <h2 className="new-wall-head" id={`new-wall-${course}`}>
         New wall
       </h2>
       <section>
@@ -216,8 +243,8 @@ function Setup({
           <span className="step-no">1</span> Section
         </h2>
         <div className="sections">
-          {SECTIONS.map((s) => (
-            <button key={s} className={`section-btn ${section === s ? 'on' : ''}`} onClick={() => setSection(s)}>
+          {sections.map((s) => (
+            <button key={s} className={`section-btn s-${s} ${section === s ? 'on' : ''}`} onClick={() => setSection(s)}>
               {s}
             </button>
           ))}
@@ -226,9 +253,9 @@ function Setup({
 
       <section>
         <h2>
-          <span className="step-no">2</span> Activity
+          <span className="step-no">2</span> {only ? 'Your question' : 'Activity'}
         </h2>
-        {groups.map(([label, list]) => (
+        {!only && groups.map(([label, list]) => (
           <div key={label} className="preset-group">
             <h3>{label}</h3>
             <div className="presets">
@@ -267,11 +294,11 @@ function Setup({
           <div className="custom">
             <label>
               Title (on the projector)
-              <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Best slogan for our café" />
+              <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={course === 'GE5071' ? 'The slide name, e.g. Wk 3 · 1D · A One-Day Menu' : 'e.g. Best slogan for our café'} />
             </label>
             <label>
               Question for the phones
-              <textarea value={prompt} rows={4} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. Write one slogan for the UTCC Coffee Corner." />
+              <textarea value={prompt} rows={4} onChange={(e) => setPrompt(e.target.value)} placeholder={course === 'GE5071' ? 'e.g. Write your meal for the one-day menu.' : 'e.g. Write one slogan for the UTCC Coffee Corner.'} />
             </label>
             <label className="check">
               <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} /> Allow a photo with the answer
@@ -286,16 +313,19 @@ function Setup({
         </button>
         {!section && <span className="muted">Pick your section.</span>}
         {section && !preset && <span className="muted">Pick an activity.</span>}
+        {section && preset?.id === 'custom' && !ready && <span className="muted">Type a title and a question.</span>}
         {section && preset?.review && !pool && <span className="muted">Open Ladpet from your teacher link first (it loads the projects).</span>}
         {err && <span className="error">{err}</span>}
       </div>
       <p className="setup-foot">
         Students scan the Ladpet QR on the next screen and type their nicknames — no student IDs.{' '}
-        {preset?.review
+        {course === 'GE5071'
+          ? 'Posts show straight away. Press Save the Ladpet to keep a copy: GE5071 walls do not go on the boards site, and a wall is deleted a few hours after it was opened.'
+          : preset?.review
           ? 'Peer reviews are private: they never go on the boards site. They are copied to your OneDrive after class, and the wall is deleted a day after it was opened.'
           : 'When you press Finish (or close joining), the posts are saved to the boards site within about 15 minutes; the wall itself is deleted 3 hours after it was opened.'}
       </p>
-    </div>
+    </>
   );
 }
 
@@ -340,7 +370,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   };
 
   useEffect(() => {
-    document.title = `${fullTitle(preset, view.pub.title)} · ${view.pub.section} · ${APP_NAME}`;
+    document.title = `${fullTitle(preset, view.pub.title)} · ${sectionLabel(view.pub.section)} · ${APP_NAME}`;
   }, [preset, view.pub.title, view.pub.section]);
 
   async function save() {
@@ -356,7 +386,9 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   }
 
   async function finish() {
-    const msg = preset.review
+    const msg = parseSection(view.pub.section).course === 'GE5071'
+      ? `Finish this Ladpet? Phones will show "This wall has ended".${saved || !postedIds.length ? '' : ' This wall does not go on the boards site, so press Save the Ladpet first if you want to keep the posts.'}`
+      : preset.review
       ? `Finish this Ladpet? Phones will show "This wall has ended". Peer reviews are private — they are NOT put on the boards site${saved ? '' : ', so press Save the Ladpet first if you want your own copy'}.`
       : saved || !postedIds.length || !shown
         ? 'Finish this Ladpet? Phones will show "This wall has ended". Its board appears on the boards site within about 15 minutes.'
@@ -418,7 +450,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   );
 
   return (
-    <div className={`host wall-screen theme-${preset.theme} sec-${view.pub.section} ${shown ? 'fits' : ''}`}>
+    <div className={`host wall-screen theme-${preset.theme} sec-${parseSection(view.pub.section).code} ${shown ? 'fits' : ''}`}>
       <header className="wall-bar">
         <div className="wall-title">
           <div className="kicker">
@@ -426,7 +458,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
               ← Host page
             </button>
             {APP_NAME}
-            <span className="chip">{view.pub.section}</span>
+            <span className="chip">{sectionLabel(view.pub.section)}</span>
             {ro && <span className="chip view-only" title="This wall was opened on another computer: you can show and save it, not control it.">View only</span>}
           </div>
           <Title preset={preset} pubTitle={view.pub.title} />

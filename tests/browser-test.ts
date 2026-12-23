@@ -37,13 +37,19 @@ for (const [n, p] of [['host', host], ['android', android], ['ios', ios]] as con
   p.on('dialog', (d) => d.accept());
 }
 
+/** The GE5072 folder is closed when the teacher page opens (23 Dec 2026). */
+async function openGe5072() {
+  await host.waitForSelector('#course-GE5072 summary');
+  if (!(await host.locator('#course-GE5072[open]').count())) await host.click('#course-GE5072 summary');
+}
+
 async function openWall(section: string, title: string): Promise<string> {
   await host.goto(`${BASE}#host`);
-  await host.waitForSelector('text=Open Ladpet');
-  await host.click(`.section-btn:has-text("${section}")`);
+  await openGe5072();
+  await host.click(`#course-GE5072 .section-btn:has-text("${section}")`);
   await host.click(`.preset-card:has-text("${title}")`);
   await shot(host, `${title.replace(/\W+/g, '_')}-00-setup`);
-  await host.click('text=Open Ladpet');
+  await host.click('#course-GE5072 >> text=Open Ladpet');
   await host.waitForSelector('.join-code');
   return (await host.textContent('.join-code'))!.replace(/\s/g, '');
 }
@@ -331,6 +337,7 @@ await shot(ios, '40-ios-changed-posted', true);
 await host.reload();
 // The resume card became the "Your walls" list (28 Oct 2026): this computer's open wall shows "Enter".
 const row4 = host.locator('.wall-list li', {hasText: `${code4.slice(0, 3)} ${code4.slice(3)}`});
+await openGe5072();
 await row4.waitFor();
 await row4.getByRole('button', {name: 'Enter', exact: true}).click();
 await host.waitForSelector('.join-code');
@@ -348,11 +355,12 @@ await host.waitForSelector('text=Open Ladpet');
 
 // ════════════════════════════════════════ 5. Custom wall: posts show straight away
 await host.goto(`${BASE}#host`);
-await host.click('.section-btn:has-text("AC21")');
+await openGe5072();
+await host.click('#course-GE5072 .section-btn:has-text("AC21")');
 await host.click('.preset-card:has-text("Your own question")');
-await host.fill('.custom input', 'Best slogan for the UTCC café');
-await host.fill('.custom textarea', 'Write one slogan for the UTCC Coffee Corner.');
-await host.click('text=Open Ladpet');
+await host.fill('#course-GE5072 .custom input', 'Best slogan for the UTCC café');
+await host.fill('#course-GE5072 .custom textarea', 'Write one slogan for the UTCC Coffee Corner.');
+await host.click('#course-GE5072 >> text=Open Ladpet');
 await host.waitForSelector('.join-code');
 const code5 = (await host.textContent('.join-code'))!.replace(/\s/g, '');
 await android.goto(`${BASE}?w=${code5}`);

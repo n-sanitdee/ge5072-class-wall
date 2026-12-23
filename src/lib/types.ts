@@ -1,6 +1,29 @@
 // Shapes of the data in the Realtime Database (see database.rules.json, `walls/<code>/…`).
 
-export const SECTIONS = ['AC21', 'BS11', 'CA48', 'CA50', 'EC30', 'TS66'] as const;
+export type CourseId = 'GE5071' | 'GE5072';
+/** One folder each on the teacher page, in this order; `current` = open, the others are closed. */
+export const COURSES: {id: CourseId; semester: string; current: boolean; sections: string[]}[] = [
+  {id: 'GE5071', semester: '2/2026', current: true, sections: ['BS11', 'TS57', 'BS15', 'TS61']},
+  {id: 'GE5072', semester: '1/2026', current: false, sections: ['AC21', 'BS11', 'CA48', 'CA50', 'EC30', 'TS66']},
+];
+
+/**
+ * BS11 is a section in both courses, so a wall's `pub.section` says which course it belongs to: "GE5071 BS11" for
+ * GE5071, the bare code ("BS11") for GE5072, as before. The database rules allow no other field for it, and the boards
+ * archiver (ge5072-ladpet-boards tools/archive.py) publishes only bare GE5072 codes, so GE5071 posts never land there.
+ */
+export function sectionValue(course: CourseId, code: string): string {
+  return course === 'GE5072' ? code : `${course} ${code}`;
+}
+export function parseSection(value: string): {course: CourseId; code: string} {
+  const m = value.match(/^(GE5071) (.+)$/);
+  return m ? {course: m[1] as CourseId, code: m[2]} : {course: 'GE5072', code: value};
+}
+/** "GE5071 · BS11" beside the app name. */
+export function sectionLabel(value: string): string {
+  const {course, code} = parseSection(value);
+  return `${course} · ${code}`;
+}
 
 export type PresetId = 'wk12-company' | 'wk13-spot9' | 'wk13-profile' | 'wk14-chart' | 'wk14-company' | 'wk14-company2' | 'wk14-changed' | 'wk16-review' | 'custom';
 
@@ -8,6 +31,7 @@ export type PresetId = 'wk12-company' | 'wk13-spot9' | 'wk13-profile' | 'wk14-ch
 export type Pub = {
   title: string;
   preset: PresetId;
+  /** See sectionValue(): "GE5071 BS11", or a bare GE5072 code. */
   section: string;
   /** Photo posts allowed (fixed when the wall is made). */
   photo: boolean;

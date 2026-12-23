@@ -20,7 +20,7 @@ import {
   titleParts,
 } from '../lib/presets.ts';
 import {EMPTY_PICK, type TrendPick, composeFrames, composeTrend, fixPick, frameParts, parseBlanks, parsePick} from '../lib/compose.ts';
-import {LIMITS, type Post, isPosted} from '../lib/types.ts';
+import {LIMITS, type Post, isPosted, parseSection, sectionLabel} from '../lib/types.ts';
 import {type JoinError, JoinFailed, WallClient, type WallState, checkMember, checkName, defaultGroupName, findOpenWalls, peekWall} from '../lib/wall-client.ts';
 import type {Pub} from '../lib/types.ts';
 import {getApp} from 'firebase/app';
@@ -166,7 +166,7 @@ function FindWall({preset, onCode, onManual}: {preset: string; onCode: (c: strin
           <Bi en="Tap your section" th="แตะเซกชันของคุณ" />
           {walls.map((w) => (
             <button key={w.code} type="button" className="btn primary big" onClick={() => onCode(w.code)}>
-              {w.pub.section}
+              {parseSection(w.pub.section).code}
             </button>
           ))}
         </div>
@@ -285,10 +285,10 @@ function Wall({code, onLeave}: {code: string; onLeave: () => void}) {
   };
 
   return (
-    <div className={`phone theme-${preset.theme} sec-${pub.section}`}>
+    <div className={`phone theme-${preset.theme} sec-${parseSection(pub.section).code}`}>
       <header className="phone-head">
         <div className="kicker">
-          {APP_NAME} <span className="chip">{pub.section}</span>
+          {APP_NAME} <span className="chip">{sectionLabel(pub.section)}</span>
         </div>
         <h1>
           {lead && <span className="lead">{lead} </span>}

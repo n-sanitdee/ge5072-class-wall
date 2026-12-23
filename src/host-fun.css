@@ -32,6 +32,10 @@ html.is-host body {
 .host.sec-TS66 { --accent: #7c3aed; --accent-deep: #5b21b6; --accent-soft: #efe5ff; --hi: #db2777; }
 .host.sec-CA50 { --accent: #2563eb; --accent-deep: #1e40af; --accent-soft: #dfe9ff; --hi: #db2777; }
 .host.sec-AC21 { --accent: #15803d; --accent-deep: #14532d; --accent-soft: #daf5e2; --hi: #db2777; }
+/* GE5071 (BS11 is in both courses) */
+.host.sec-TS57 { --accent: #2563eb; --accent-deep: #1e40af; --accent-soft: #dfe9ff; --hi: #db2777; }
+.host.sec-BS15 { --accent: #db2777; --accent-deep: #9d174d; --accent-soft: #ffe0ec; --hi: #6d4aff; }
+.host.sec-TS61 { --accent: #0d9488; --accent-deep: #115e59; --accent-soft: #d5f5ef; --hi: #db2777; }
 
 .host h1,
 .host h2,
@@ -127,6 +131,17 @@ html.is-host body {
 }
 
 /* ── start page ── */
+.host .course {
+  background: rgba(255, 255, 255, 0.55);
+  border: 2px solid var(--ink);
+}
+.host .course > summary {
+  font-family: var(--fun);
+}
+.host .course[open] > summary {
+  margin-bottom: 0.8rem;
+  border-bottom: 2px dashed #e3dccb;
+}
 .setup-head h1 {
   font-size: 2.4rem;
   font-weight: 700;
@@ -150,6 +165,10 @@ html.is-host body {
 }
 .host .wall-list {
   border-radius: 18px;
+}
+.host .custom {
+  border-radius: 18px;
+  padding: 1rem 1.2rem;
 }
 .host .wall-list ul {
   padding: 0 4px 6px 0;
@@ -193,12 +212,15 @@ html.is-host body {
   transform: translate(-1px, -1px);
   box-shadow: 5px 5px 0 var(--ink);
 }
-.host .section-btn:nth-child(1).on { background: #15803d; }
-.host .section-btn:nth-child(2).on { background: #c2410c; }
-.host .section-btn:nth-child(3).on { background: #db2777; }
-.host .section-btn:nth-child(4).on { background: #2563eb; }
-.host .section-btn:nth-child(5).on { background: #0d9488; }
-.host .section-btn:nth-child(6).on { background: #7c3aed; }
+.host .section-btn.s-AC21.on { background: #15803d; }
+.host .section-btn.s-BS11.on { background: #c2410c; }
+.host .section-btn.s-CA48.on { background: #db2777; }
+.host .section-btn.s-CA50.on { background: #2563eb; }
+.host .section-btn.s-EC30.on { background: #0d9488; }
+.host .section-btn.s-TS66.on { background: #7c3aed; }
+.host .section-btn.s-TS57.on { background: #2563eb; }
+.host .section-btn.s-BS15.on { background: #db2777; }
+.host .section-btn.s-TS61.on { background: #0d9488; }
 .host .preset-card {
   border-radius: 16px;
   border-top-width: 2px;

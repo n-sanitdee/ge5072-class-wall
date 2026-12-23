@@ -1,4 +1,4 @@
-/* Ladpet (GE5072 class wall) — one stylesheet for the phones and the projector.
+/* Ladpet (class wall) — one stylesheet for the phones and the projector.
    Week 13 = indigo + pink, Week 14 = teal + orange (the same palettes as the decks). */
 :root {
   --page: #f5f6fc;
@@ -1197,6 +1197,46 @@ html.is-host {
   justify-self: end;
   white-space: nowrap;
   min-width: 6.5rem;
+}
+/* one collapsible folder per course */
+.course {
+  margin-top: 1.4rem;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+}
+.course > summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  padding: 0.9rem 1.2rem;
+  cursor: pointer;
+  font-size: 1.35rem;
+  font-weight: 700;
+  list-style: none;
+}
+.course > summary::-webkit-details-marker {
+  display: none;
+}
+.course > summary::before {
+  content: '▸';
+  width: 0.8em;
+  font-size: 1.3em;
+  line-height: 0.8;
+}
+.course[open] > summary::before {
+  content: '▾';
+}
+.course > summary small {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.course > summary .wl-status {
+  margin-left: auto;
+}
+.course-body {
+  padding: 0 1.2rem 1.4rem;
 }
 .setup h2.new-wall-head {
   margin-top: 1.8rem;

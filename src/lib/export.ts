@@ -1,7 +1,7 @@
 // "Save the Ladpet": one self-contained HTML file (photos embedded) — KPI teaching-technique evidence.
 import {GOOD_P, NINE, type Preset, fullTitle, shownCharts, titleParts} from './presets.ts';
 import {chartSvg} from '../ui/chart-svg.ts';
-import {type Post, type Pub, type Team, isPosted} from './types.ts';
+import {type Post, type Pub, type Team, isPosted, parseSection, sectionLabel} from './types.ts';
 import {defaultGroupName} from './wall-client.ts';
 import {AJARN_RULE, CRITERIA, DED_GROUPS, type Handout, type KeyOut, MAX_PROJECTS, OTHER_GRAMMAR, ajarnCell, ajarnDed, ajarnScore, ajarnUnits, dedKey, fmt, groupCell, groupScore, parseDed, parseJson, rowDiffers, shotKey, shotsOf, textKey} from './review.ts';
 
@@ -129,7 +129,7 @@ export function buildWallHtml(opts: {
   const {lead, title} = titleParts(preset, pub.title);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(`Ladpet · ${fullTitle(preset, pub.title)} — ${pub.section} — ${localDate(date)}`)}</title>
+<title>${esc(`Ladpet · ${fullTitle(preset, pub.title)} — ${sectionLabel(pub.section)} — ${localDate(date)}`)}</title>
 <style>
 :root{--accent:${accent}}
 body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Sarabun,'Leelawadee UI',Thonburi,sans-serif;background:#f5f6fc;color:#1e1b4b}
@@ -158,14 +158,14 @@ mark{background:none;color:#db2777;font-weight:700}
 footer{padding:0 28px 28px;color:#64748b;font-size:13px}
 @media print{main{columns:3}article{border-color:#ccc}}
 </style></head><body>
-<header><div class="k">Ladpet · ${esc(pub.section)}</div><h1>${lead ? `<span class="lead">${esc(lead)}</span> ` : ''}${esc(title)}</h1>
+<header><div class="k">Ladpet · ${esc(sectionLabel(pub.section))}</div><h1>${lead ? `<span class="lead">${esc(lead)}</span> ` : ''}${esc(title)}</h1>
 <p>${esc(when)} · ${posted.length} ${posted.length === 1 ? 'post' : 'posts'}${missing.length ? ` · not posted: ${missing.join(', ')}` : ''}</p></header>
 ${pub.prompt ? `<p style="margin:16px 28px 0;font-size:18px">${esc(pub.prompt)}</p>` : ''}
 <main${preset.companies ? ' class="companies"' : preset.review ? ' class="review"' : ''}>
 ${cards || '<p>No posts.</p>'}
 </main>
 ${fixes}
-<footer>Saved from Ladpet (GE5072) · names are the nicknames students chose.</footer>
+<footer>Saved from Ladpet (${parseSection(pub.section).course}) · names are the nicknames students chose.</footer>
 </body></html>
 `;
 }

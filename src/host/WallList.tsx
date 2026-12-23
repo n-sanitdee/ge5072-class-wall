@@ -3,10 +3,11 @@
 // the ge5072-ladpet-boards site. Sources: wallIndex (walls still open), the boards site's walls.json (saved boards,
 // plus open walls that were taken off wallIndex so the 3 h cleanup keeps them), and this computer's history.
 // A closed wall with no saved board is not listed, and drops out of the history (Mew, 28 Oct 2026).
+// 23 Dec 2026: the list is loaded once and shown per course, in that course's folder.
 import {type Database, get, ref} from 'firebase/database';
 import {useEffect, useState} from 'react';
 import {fullTitle, getPreset} from '../lib/presets.ts';
-import type {Pub} from '../lib/types.ts';
+import {type CourseId, type Pub, parseSection, sectionLabel} from '../lib/types.ts';
 import {WallHost} from '../lib/wall-host.ts';
 import {Spinner, formatCode} from '../ui/common.tsx';
 
@@ -94,25 +95,9 @@ function when(ms: number): string {
   return d.toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).replace(',', '');
 }
 
-export function WallList({
-  db,
-  uid,
-  history,
-  onEnter,
-  onBoard,
-  onForget,
-}: {
-  db: Database;
-  uid: string;
-  history: Local[];
-  onEnter: (code: string, mine: boolean) => Promise<boolean>;
-  onBoard: (row: WallRow) => void;
-  onForget: (codes: string[]) => void;
-}) {
+/** Every wall of both courses (null while loading). */
+export function useWalls(db: Database, uid: string, history: Local[], onForget: (codes: string[]) => void) {
   const [rows, setRows] = useState<WallRow[] | null>(null);
-  const [busy, setBusy] = useState('');
-  const [gone, setGone] = useState<Set<string>>(new Set());
-
   useEffect(() => {
     let live = true;
     loadRows(db, uid, history).then(({rows: r, forget}) => {
@@ -123,6 +108,26 @@ export function WallList({
       live = false;
     };
   }, [db, uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  return {rows, drop: (key: string) => setRows((rs) => rs?.filter((x) => x.key !== key) ?? rs)};
+}
+
+export function WallList({
+  course,
+  rows,
+  drop,
+  onEnter,
+  onBoard,
+  onForget,
+}: {
+  course: CourseId;
+  rows: WallRow[] | null;
+  drop: (key: string) => void;
+  onEnter: (code: string, mine: boolean) => Promise<boolean>;
+  onBoard: (row: WallRow) => void;
+  onForget: (codes: string[]) => void;
+}) {
+  const [busy, setBusy] = useState('');
+  const [gone, setGone] = useState<Set<string>>(new Set());
 
   async function enter(r: WallRow) {
     if (r.open && r.code && !gone.has(r.key)) {
@@ -133,7 +138,7 @@ export function WallList({
         // it ended meanwhile: show it as closed, or drop it if no board was saved
         setGone(new Set(gone).add(r.key));
         if (!r.board) {
-          setRows((rs) => rs?.filter((x) => x.key !== r.key) ?? rs);
+          drop(r.key);
           if (r.code) onForget([r.code]);
         }
       }
@@ -146,7 +151,7 @@ export function WallList({
     <section className="wall-list">
       <div className="wall-list-head">
         <h2>Your walls</h2>
-        <a className="btn primary" href="#new-wall" onClick={(e) => (e.preventDefault(), document.getElementById('new-wall')?.scrollIntoView({behavior: 'smooth'}))}>
+        <a className="btn primary" href="#host" onClick={(e) => (e.preventDefault(), document.getElementById(`new-wall-${course}`)?.scrollIntoView({behavior: 'smooth'}))}>
           + New wall
         </a>
       </div>
@@ -162,7 +167,7 @@ export function WallList({
             return (
               <li key={r.key} className={open ? 'open' : 'closed'}>
                 <span className="wl-when">{when(r.when)}</span>
-                <span className="wl-sec">{r.section}</span>
+                <span className="wl-sec">{parseSection(r.section).code}</span>
                 <span className="wl-title">
                   {r.title}
                   {open && r.code && <span className="wl-code"> · {formatCode(r.code)}</span>}
@@ -185,15 +190,15 @@ export function WallList({
 /** A closed wall: its saved board, with the way back. */
 export function BoardView({row, onBack}: {row: WallRow; onBack: () => void}) {
   useEffect(() => {
-    document.title = `${row.title} · ${row.section} · Ladpet`;
+    document.title = `${row.title} · ${sectionLabel(row.section)} · Ladpet`;
   }, [row]);
   return (
-    <div className={`host board-view sec-${row.section}`}>
+    <div className={`host board-view sec-${parseSection(row.section).code}`}>
       <header className="board-view-bar">
         <button className="back-link" onClick={onBack}>
           ← Host page
         </button>
-        <span className="chip">{row.section}</span>
+        <span className="chip">{sectionLabel(row.section)}</span>
         <span className="board-view-title">{row.title}</span>
         <span className="wl-status closed">○ Closed</span>
       </header>
