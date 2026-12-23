@@ -319,11 +319,9 @@ function NewWall({course, sections, onOpen}: {course: CourseId; sections: string
       </div>
       <p className="setup-foot">
         Students scan the Ladpet QR on the next screen and type their nicknames — no student IDs.{' '}
-        {course === 'GE5071'
-          ? 'Posts show straight away. Press Save the Ladpet to keep a copy: GE5071 walls do not go on the boards site, and a wall is deleted a few hours after it was opened.'
-          : preset?.review
+        {preset?.review
           ? 'Peer reviews are private: they never go on the boards site. They are copied to your OneDrive after class, and the wall is deleted a day after it was opened.'
-          : 'When you press Finish (or close joining), the posts are saved to the boards site within about 15 minutes; the wall itself is deleted 3 hours after it was opened.'}
+          : 'When you press Finish (or close joining), the posts are saved to the boards site by themselves, usually within a day, and show under Your walls as Closed. The wall itself is then deleted. Need it at once? Press Save the Ladpet.'}
       </p>
     </>
   );
@@ -386,13 +384,11 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   }
 
   async function finish() {
-    const msg = parseSection(view.pub.section).course === 'GE5071'
-      ? `Finish this Ladpet? Phones will show "This wall has ended".${saved || !postedIds.length ? '' : ' This wall does not go on the boards site, so press Save the Ladpet first if you want to keep the posts.'}`
-      : preset.review
+    const msg = preset.review
       ? `Finish this Ladpet? Phones will show "This wall has ended". Peer reviews are private — they are NOT put on the boards site${saved ? '' : ', so press Save the Ladpet first if you want your own copy'}.`
       : saved || !postedIds.length || !shown
-        ? 'Finish this Ladpet? Phones will show "This wall has ended". Its board appears on the boards site within about 15 minutes.'
-        : 'Finish this Ladpet? Phones will show "This wall has ended". Its posts are saved to the boards site within about 15 minutes (Save the Ladpet is only for your own copy).';
+        ? 'Finish this Ladpet? Phones will show "This wall has ended". Its board appears on the boards site by itself, usually within a day.'
+        : 'Finish this Ladpet? Phones will show "This wall has ended". Its posts are saved to the boards site by themselves, usually within a day. Press Save the Ladpet first if you need a copy now.';
     if (!confirm(msg)) return;
     setBusy(true);
     await host.finish().catch(() => {});

@@ -29,8 +29,9 @@ The teacher page has two folders, each with its own walls list and "New wall" fo
 - **GE5072 · Semester 1/2026** (closed): the activities below, their six sections, and all the saved boards.
 
 BS11 is a section in both courses, so a GE5071 wall stores its section as `GE5071 BS11` (a GE5072 wall keeps the bare
-code). The boards archiver only publishes bare GE5072 codes: **GE5071 walls are not published on the boards site**.
-Press **Save the Ladpet** to keep a copy.
+code). Finished GE5071 walls are saved to the boards site by themselves, in their own `ge5071-<title>/` folders, like the
+GE5072 ones. GitHub starts that job late (often hours), so the clean-up keeps an unsaved wall for 3 days. Press
+**Save the Ladpet** for a copy at once.
 
 ## Built-in activities (GE5072)
 
@@ -144,6 +145,7 @@ npm run dev:emu        # app on http://localhost:5174 (students) and http://loca
 python3 scripts/merge-rules.py           # after changing the wall's rules: rewrite both repos' database.rules.json
 node tests/rules-test.ts                 # security rules (89 checks)
 node tests/load-test.ts --pairs 30       # 30 pairs posting photos on one wall
+node tests/cleanup-test.ts               # unsaved walls survive the clean-up (fresh emulators)
 node tests/course-test.ts                # the two course folders, a GE5071 wall beside a GE5072 wall
 node tests/browser-test.ts               # projector + Android + iPhone screens, screenshots in tests/out/screens
 node tests/rules-test.ts --live          # the rules checks against the real project

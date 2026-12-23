@@ -16,6 +16,7 @@ const cr = await chromium.launch();
 const manifest = JSON.stringify([
   {week: 'wk12', section: 'EC30', title: 'Week 12 Brainstorm: Your Company', when: '2026-10-26T15:20:00+07:00', board: 'wk12/ec30.html'},
   {week: 'wk12', section: 'BS11', title: 'Week 12 Brainstorm: Your Company', when: '2026-10-28T08:30:00+07:00', board: 'wk12/bs11.html'},
+  {week: 'ge5071-x', section: 'GE5071 BS11', title: 'Wk 3 · 1D · A One-Day Menu', when: '2027-01-26T12:40:00+07:00', board: 'ge5071-x/bs11.html'},
 ]);
 const ctx = await cr.newContext({viewport: {width: 1280, height: 720}, acceptDownloads: true});
 await ctx.route('**/ge5072-ladpet-boards/walls.json', (r) => r.fulfill({status: 200, contentType: 'application/json', body: manifest}));
@@ -41,7 +42,7 @@ await host.screenshot({path: `${OUT}/setup-1280.png`, fullPage: true});
 await host.click('#course-GE5072 summary');
 const cards = await host.locator('#course-GE5072 .preset-card .preset-title').allTextContents();
 check('all GE5072 activities are there', cards.length === 7, cards.join(' · '));
-check('saved boards are in the GE5072 folder only', (await host.locator('#course-GE5072 li.closed').count()) === 2 && (await host.locator('#course-GE5071 li.closed').count()) === 0);
+check('saved boards are in their own course folder', (await host.locator('#course-GE5072 li.closed').count()) === 2 && (await host.locator('#course-GE5071 li.closed').count()) === 1 && (await host.textContent('#course-GE5071 li.closed'))!.includes('BS11Wk 3 · 1D · A One-Day Menu'));
 await host.screenshot({path: `${OUT}/setup-5072-open.png`, fullPage: true});
 
 async function open(course: string, title: string): Promise<string> {
@@ -103,7 +104,7 @@ await host.waitForSelector('.live .ptile');
 check('GE5071 wall re-entered with its post', (await host.textContent('.live-main'))!.includes('Rice soup'));
 await host.click('button:text-is("Finish")');
 await host.waitForSelector('#course-GE5071');
-check('Finish says the wall does not go on the boards site', /does not go on the boards site/.test(lastDialog), lastDialog);
+check('Finish says the posts are saved by themselves', /saved to the boards site by themselves|appears on the boards site by itself/.test(lastDialog), lastDialog);
 await cr.close();
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

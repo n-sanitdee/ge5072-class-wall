@@ -9,8 +9,8 @@ export const COURSES: {id: CourseId; semester: string; current: boolean; section
 
 /**
  * BS11 is a section in both courses, so a wall's `pub.section` says which course it belongs to: "GE5071 BS11" for
- * GE5071, the bare code ("BS11") for GE5072, as before. The database rules allow no other field for it, and the boards
- * archiver (ge5072-ladpet-boards tools/archive.py) publishes only bare GE5072 codes, so GE5071 posts never land there.
+ * GE5071, the bare code ("BS11") for GE5072, as before. The database rules allow no other field for it. The boards
+ * archiver (ge5072-ladpet-boards tools/archive.py) reads it too: GE5071 walls go to their own ge5071-<title>/ folders.
  */
 export function sectionValue(course: CourseId, code: string): string {
   return course === 'GE5072' ? code : `${course} ${code}`;
@@ -87,6 +87,9 @@ export type Draft = {
 export const STALE_MS = 3 * 60 * 60 * 1000;
 /** Fallback clean-up (host page, hourly job): later than the boards archiver, so a wall is saved before it goes. */
 export const FALLBACK_STALE_MS = 6 * 60 * 60 * 1000;
+/** A wall with posts to publish waits 3 days: GitHub starts the archiver hours late (up to 26 h in Dec 2026), and at
+ *  6 h this clean-up could delete a wall before it was saved (23 Dec 2026). */
+export const UNSAVED_STALE_MS = 72 * 60 * 60 * 1000;
 /** Week 16 peer-review walls wait a day instead (Mew, 21 Nov 2026): scripts/collect-reviews.ts copies them to her
  *  private folder after class, and a scheduled run on her Mac can start hours late. */
 export const REVIEW_STALE_MS = 24 * 60 * 60 * 1000;
