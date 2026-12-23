@@ -19,7 +19,9 @@ const manifest = JSON.stringify([
   {week: 'ge5071-x', section: 'GE5071 BS11', title: 'Wk 3 · 1D · A One-Day Menu', when: '2027-01-26T12:40:00+07:00', board: 'ge5071-x/bs11.html'},
 ]);
 const ctx = await cr.newContext({viewport: {width: 1280, height: 720}, acceptDownloads: true});
-await ctx.route('**/ge5072-ladpet-boards/walls.json', (r) => r.fulfill({status: 200, contentType: 'application/json', body: manifest}));
+// The first two requests fail, as they can while the boards site is being republished: the page must try again.
+let asked = 0;
+await ctx.route('**/ge5072-ladpet-boards/walls.json', (r) => (++asked === 1 ? r.abort() : asked === 2 ? r.fulfill({status: 404, body: ''}) : r.fulfill({status: 200, contentType: 'application/json', body: manifest})));
 const host = await ctx.newPage();
 const phone = await (await cr.newContext({...devices['Pixel 7'], viewport: {width: 375, height: 667}})).newPage();
 for (const p of [host, phone] as Page[]) {

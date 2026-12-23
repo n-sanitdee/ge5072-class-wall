@@ -33,12 +33,24 @@ type Local = {code: string; section: string; title: string; createdAt: number};
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
+/** The boards site's list. It can fail for a moment while that site is being republished, so try up to four times. */
+async function savedBoards(): Promise<Saved[]> {
+  for (let i = 0; i < 4; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 1500));
+    try {
+      const r = await fetch(`${BOARDS}walls.json`, {cache: 'no-store'});
+      if (r.ok) return (await r.json()) as Saved[];
+    } catch {
+      // try again
+    }
+  }
+  return [];
+}
+
 async function loadRows(db: Database, uid: string, history: Local[]): Promise<{rows: WallRow[]; forget: string[]}> {
   const [open, saved] = await Promise.all([
     WallHost.listOpen(db).catch(() => []),
-    fetch(`${BOARDS}walls.json`, {cache: 'no-store'})
-      .then((r) => (r.ok ? (r.json() as Promise<Saved[]>) : []))
-      .catch(() => [] as Saved[]),
+    savedBoards(),
   ]);
   const rows: WallRow[] = open.map((w) => ({
     key: w.code,
