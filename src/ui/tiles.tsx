@@ -1,7 +1,7 @@
 // The wall as tiles (Mew, 27 Oct 2026): every post is one tile and the projector fits ALL of them on the screen
 // at once — small text is fine, photos get the most room.
 import {type CSSProperties, type ReactNode, type RefObject, useLayoutEffect, useRef, useState} from 'react';
-import type {Preset} from '../lib/presets.ts';
+import {type Preset, cardName} from '../lib/presets.ts';
 import type {Post} from '../lib/types.ts';
 import {defaultGroupName} from '../lib/wall-client.ts';
 import {DbImage, PostBody} from './common.tsx';
@@ -15,6 +15,11 @@ export function hasWords(post: Post): boolean {
 export function membersLine(name: string, members?: string[]): string {
   if (!members?.length || defaultGroupName(members) === name) return '';
   return members.join(', ');
+}
+
+/** The big letter on an introduction card without a photo (a Thai name's first consonant, not its leading vowel). */
+export function initial(name: string): string {
+  return (name.match(/[A-Za-z0-9ก-ฮ]/)?.[0] ?? name.slice(0, 1)).toUpperCase();
 }
 
 /** Largest font size (px) at which the element's content still fits inside it. */
@@ -91,6 +96,23 @@ export function Tile({
   const who = membersLine(name, members);
   useFitText(body, !!fit && words, JSON.stringify([post.text, post.fields, post.photo, rkey ? Object.keys(rkey).length : 0]));
   const photo = post.photo && thumb;
+  // Introduction card: the photo on top, the message under it. On the projector 55 messages would be too small to read,
+  // so a tile there is only the photo and the name; click it for the message.
+  if (preset.card)
+    return (
+      <article className={`ptile card ${fit ? 'fit' : ''} ${you ? 'mine' : ''}`} style={{background: tint, ...style}} onClick={onClick}>
+        {photo ? <DbImage key={post.at} load={thumb} alt={name} className="ptile-img" lazy={!fit} /> : <div className="ptile-initial" aria-hidden="true">{initial(name)}</div>}
+        <header className="ptile-head">
+          <b>{fit ? name : cardName(preset, name)}</b>
+          {you && <span className="you"> · you</span>}
+        </header>
+        {!fit && words && (
+          <div className="ptile-body" ref={body}>
+            <PostBody post={post} preset={preset} />
+          </div>
+        )}
+      </article>
+    );
   return (
     <article
       className={`ptile ${fit ? 'fit' : ''} ${photo ? 'has-photo' : ''} ${photo && !words ? 'photo-only' : ''} ${you ? 'mine' : ''}`}
@@ -124,6 +146,7 @@ const PHOTO_ROOM = 1400;
 const CHARTS_ROOM = 6 * 260;
 
 export function itemFor(id: string, post: Post, preset?: Preset): Item {
+  if (preset?.card) return {id, photo: false, chars: 120}; // all the same size, like a class photo
   if (preset?.review) return {id, photo: false, chars: 120 * Math.max(1, ['f0', 'f1', 'f2'].filter((k) => post.fields?.[k]).length)};
   const chars =
     (post.text?.length ?? 0) +

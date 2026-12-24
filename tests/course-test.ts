@@ -54,7 +54,7 @@ async function open(course: string, title: string): Promise<string> {
   await host.waitForSelector(`${f} summary`);
   if (!(await host.locator(`${f}[open]`).count())) await host.click(`${f} summary`);
   await host.click(`${f} .section-btn:has-text("BS11")`);
-  if (course === 'GE5072') await host.click(`${f} .preset-card:has-text("Your own question")`);
+  await host.click(`${f} .preset-card:has-text("Your own question")`);
   await host.fill(`${f} .custom input >> nth=0`, title);
   await host.fill(`${f} .custom textarea`, 'Write one meal of your one-day menu.');
   await host.click(`${f} >> text=Open Ladpet`);

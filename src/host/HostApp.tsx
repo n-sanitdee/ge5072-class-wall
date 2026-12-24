@@ -2,7 +2,7 @@ import {type CSSProperties, useCallback, useEffect, useMemo, useRef, useState} f
 import {backend, configured} from '../backend.ts';
 import {buildWallHtml, download, exportFileName} from '../lib/export.ts';
 import {openDatabase, signInHost} from '../lib/fb.ts';
-import {GOOD_P, NINE, PRESETS, type Preset, assignable, fullTitle, getPreset, titleParts, whoWord} from '../lib/presets.ts';
+import {GOOD_P, NINE, PRESETS, type Preset, assignable, cardName, fullTitle, getPreset, titleParts, whoWord} from '../lib/presets.ts';
 import {COURSES, type CourseId, FALLBACK_STALE_MS, type PresetId, isPosted, parseSection, sectionLabel, sectionValue} from '../lib/types.ts';
 import type {Database} from 'firebase/database';
 import {type HostView, WallHost, orderedTeams, revealBlocker} from '../lib/wall-host.ts';
@@ -195,11 +195,10 @@ function Setup({
   );
 }
 
-/** GE5072 has its week activities; GE5071 has only the wall for the teacher's own question, so its form is open. */
+/** Each course has its own activities, plus the wall for the teacher's own question. Nothing is chosen in advance. */
 function NewWall({course, sections, onOpen}: {course: CourseId; sections: string[]; onOpen: OpenWall}) {
-  const only = course === 'GE5071' ? 'custom' : '';
   const [section, setSection] = useState(course === 'GE5072' ? store.lastSection() : '');
-  const [presetId, setPresetId] = useState<PresetId | ''>(only);
+  const [presetId, setPresetId] = useState<PresetId | ''>('');
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('');
   const [photo, setPhoto] = useState(false);
@@ -225,7 +224,10 @@ function NewWall({course, sections, onOpen}: {course: CourseId; sections: string
     }
   }
 
-  const groups: [string, Preset[]][] = [
+  const groups: [string, Preset[]][] = course === 'GE5071' ? [
+    ['Week 1 · Course Introduction', PRESETS.filter((p) => p.course === 'GE5071')],
+    ['Any lesson', PRESETS.filter((p) => p.id === 'custom')],
+  ] : [
     ['Week 12 · Final Project', PRESETS.filter((p) => p.week === 'Week 12')],
     ['Week 13 · Company Profile', PRESETS.filter((p) => p.week === 'Week 13')],
     ['Week 14 · Describing Trends', PRESETS.filter((p) => p.week === 'Week 14' && !p.legacy)],
@@ -253,9 +255,9 @@ function NewWall({course, sections, onOpen}: {course: CourseId; sections: string
 
       <section>
         <h2>
-          <span className="step-no">2</span> {only ? 'Your question' : 'Activity'}
+          <span className="step-no">2</span> Activity
         </h2>
-        {!only && groups.map(([label, list]) => (
+        {groups.map(([label, list]) => (
           <div key={label} className="preset-group">
             <h3>{label}</h3>
             <div className="presets">
@@ -265,11 +267,13 @@ function NewWall({course, sections, onOpen}: {course: CourseId; sections: string
                   className={`preset-card theme-${p.theme} ${presetId === p.id ? 'on' : ''}`}
                   onClick={() => setPresetId(p.id)}
                 >
-                  <span className="preset-kind">{p.id === 'custom' ? p.activity : `${p.week} · ${p.activity}:`}</span>
+                  <span className="preset-kind">{titleParts(p, '').lead.replace(/ ·$/, '') || p.activity}</span>
                   <span className="preset-title">{p.id === 'custom' ? 'Your own question' : p.title}</span>
                   <span className="preset-meta">
                     {p.id === 'custom'
                       ? 'your title + question · posts show straight away'
+                      : p.card
+                        ? 'Each student · a photo + a message on six topics (with VIA and MBTI results) · private, deleted after two weeks'
                       : p.review
                         ? "Project groups · Ladpet gives each group another section's project to fix (screenshot or text), then shows Ajarn's version"
                       : p.companies
@@ -321,6 +325,8 @@ function NewWall({course, sections, onOpen}: {course: CourseId; sections: string
         Students scan the Ladpet QR on the next screen and type their nicknames — no student IDs.{' '}
         {preset?.review
           ? 'Peer reviews are private: they never go on the boards site. They are copied to your OneDrive after class, and the wall is deleted a day after it was opened.'
+          : preset?.card
+            ? "Students' photos are private: this wall never goes on the boards site. It stays open for two weeks for late students, then it is deleted. Press Save the Ladpet to keep a copy on this computer."
           : 'When you press Finish (or close joining), the posts are saved to the boards site by themselves, usually within a day, and show under Your walls as Closed. The wall itself is then deleted. Need it at once? Press Save the Ladpet.'}
       </p>
     </>
@@ -359,6 +365,19 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const picked = useRef(new Set<string>());
+  /** Introduction cards: a random student nobody has met yet; starts again when all have been shown. */
+  const pickSomeone = () => {
+    let left = postedIds.filter((id) => !picked.current.has(id));
+    if (!left.length) {
+      picked.current.clear();
+      left = postedIds;
+    }
+    const id = left[Math.floor(Math.random() * left.length)];
+    picked.current.add(id);
+    setSpot(postedIds.indexOf(id));
+  };
   const thumbs = useMemo(() => new Map<string, () => Promise<string | null>>(), [host]);
   const thumbOf = (id: string) => {
     const key = `${id}@${view.posts[id]?.at}`;
@@ -384,7 +403,9 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   }
 
   async function finish() {
-    const msg = preset.review
+    const msg = preset.card
+      ? `Finish this Ladpet? Phones will show "This wall has ended", and the photos and messages are deleted soon after. They are NOT put on the boards site${saved ? '' : ', so press Save the Ladpet first if you want a copy'}. To use the wall again next week, press Cancel and leave it with "← Host page".`
+      : preset.review
       ? `Finish this Ladpet? Phones will show "This wall has ended". Peer reviews are private — they are NOT put on the boards site${saved ? '' : ', so press Save the Ladpet first if you want your own copy'}.`
       : saved || !postedIds.length || !shown
         ? 'Finish this Ladpet? Phones will show "This wall has ended". Its board appears on the boards site by itself, usually within a day.'
@@ -427,9 +448,11 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
       <div className="join-code">{formatCode(view.code)}</div>
       <ol className="join-steps">
         <li>Scan the Ladpet QR</li>
-        <li>Type everyone's nicknames — or tap your name if your {preset.who === 'pair' ? 'partner' : 'group'} is already in</li>
+        <li>{preset.who === 'self' ? 'Type your nickname' : `Type everyone's nicknames — or tap your name if your ${preset.who === 'pair' ? 'partner' : 'group'} is already in`}</li>
         <li>
-          {preset.review
+          {preset.card
+            ? 'Add your photo, write your message under it, then post'
+            : preset.review
             ? "Ladpet gives your group another section's Final Project — screenshot it, write your fixes on it, upload, then post"
             : preset.id === 'wk13-spot9'
             ? 'Post one marked screenshot per pair'
@@ -442,6 +465,11 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
                 : `Write together on your phones, then post${preset.who === 'anyone' ? '' : ` (one post per ${whoWord(preset)})`}`}
         </li>
       </ol>
+      {preset.card && (
+        <button className="btn small" onClick={() => navigator.clipboard.writeText(studentUrl(view.code)).then(() => setCopied(true), () => {})}>
+          {copied ? 'Link copied ✓' : 'Copy the link for Teams'}
+        </button>
+      )}
     </aside>
   );
 
@@ -466,6 +494,11 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
           {!ro && view.pub.revealed && preset.id === 'wk13-spot9' && (
             <button className="btn" onClick={() => host.setFixes(!view.pub.fixes)}>
               {view.pub.fixes ? 'Hide the fixes' : 'Show the nine fixes'}
+            </button>
+          )}
+          {preset.card && postedIds.length > 0 && (
+            <button className="btn" onClick={pickSomeone}>
+              🎲 Pick someone
             </button>
           )}
           {live && !ro && (
@@ -523,7 +556,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
               {notPosted.length > 0 && ` · writing: ${notPosted.slice(0, 12).join(', ')}${notPosted.length > 12 ? ' …' : ''}`}
               {view.pub.locked ? ' · joining closed' : ''}
             </p>
-            {postedIds.length ? <FitBoard items={items} render={tile} /> : <p className="empty">Posts appear here as soon as they are posted.</p>}
+            {postedIds.length ? <FitBoard items={items} render={tile} /> : preset.topics ? <Topics preset={preset} /> : <p className="empty">Posts appear here as soon as they are posted.</p>}
           </div>
         </div>
       ) : !view.pub.revealed ? (
@@ -644,6 +677,24 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   );
 }
 
+/** Before the first post, the projector shows what to write about. */
+function Topics({preset}: {preset: Preset}) {
+  return (
+    <div className="host-topics">
+      <h2>Write about these {preset.topics!.length} topics · เขียนให้ครบ {preset.topics!.length} หัวข้อ</h2>
+      <ol>
+        {preset.topics!.map((t) => (
+          <li key={t.starter}>
+            <b>{t.en}</b>
+            <span lang="th">{t.th}</span>
+            <i>{t.starter} …</i>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function Title({preset, pubTitle}: {preset: Preset; pubTitle: string}) {
   const {lead, title} = titleParts(preset, pubTitle);
   return (
@@ -717,7 +768,7 @@ function Spotlight({
           </div>
         )}
         <div className="spot-text">
-          <div className="spot-name">{t.name}</div>
+          <div className="spot-name">{cardName(preset, t.name)}</div>
           {membersLine(t.name, t.members) && <div className="spot-members">{membersLine(t.name, t.members)}</div>}
           {preset.review ? <ReviewDetail post={p} review={view.review[id]} rkey={view.rkey[id]} /> : <PostBody post={p} preset={preset} big chart />}
           <div className="spot-nav">

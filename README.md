@@ -24,14 +24,28 @@ Students don't install anything or log in.
 
 The teacher page has two folders, each with its own walls list and "New wall" form ([`COURSES`](src/lib/types.ts)):
 
-- **GE5071 · Semester 2/2026** (open): sections BS11, TS57, BS15, and TS61, and the wall for your own question. No
-  built-in activities yet. Use the slide name as the title, for example *Wk 3 · 1D · A One-Day Menu*.
+- **GE5071 · Semester 2/2026** (open): sections BS11, TS57, BS15, and TS61, the Week 1 activity *Wk 1 · C0 · Meet the
+  Class* (below), and the wall for your own question. Use the slide name as the title of your own question, for example
+  *Wk 3 · 1D · A One-Day Menu*.
 - **GE5072 · Semester 1/2026** (closed): the activities below, their six sections, and all the saved boards.
 
 BS11 is a section in both courses, so a GE5071 wall stores its section as `GE5071 BS11` (a GE5072 wall keeps the bare
 code). Finished GE5071 walls are saved to the boards site by themselves, in their own `ge5071-<title>/` folders, like the
 GE5072 ones. GitHub starts that job late (often hours), so the clean-up keeps an unsaved wall for 3 days. Press
 **Save the Ladpet** for a copy at once.
+
+## Wk 1 · C0 · Meet the Class (GE5071, 25 Dec 2026)
+
+Each student types a nickname, adds a photo (it shows in the post at once), and writes a message right under it. Six topics are
+listed below the box: home, food, after class, number 1 VIA strength, four letters (MBTI), and "Ask me about …". Tapping a topic
+puts its starter in the box. The two tests are linked at the top; they come from the GE5072 Week 1 Teams post "Getting to
+Know Yourself". The projector shows a class photo (photo + name, all on one screen); click a tile for the message, or press
+**Pick someone** for a random student. **Copy the link for Teams** gives the link of that section's wall.
+
+**Private:** these walls show students' faces, so they are never published on the boards site (`private` here **and** `PRIVATE` in
+`ge5072-ladpet-boards/tools/archive.py`: the archiver must have the id before the app offers the activity). A wall stays
+open for 14 days (`CARDS_STALE_MS`), so late students can add themselves, and is then deleted; after **Finish** it goes at
+the next clean-up. **Save the Ladpet** keeps a copy on the teacher's computer. Test: `tests/hello-test.ts`.
 
 ## Built-in activities (GE5072)
 

@@ -357,7 +357,7 @@ await host.waitForSelector('text=Open Ladpet');
 await host.goto(`${BASE}#host`);
 await openGe5072();
 await host.click('#course-GE5072 .section-btn:has-text("AC21")');
-await host.click('.preset-card:has-text("Your own question")');
+await host.click('#course-GE5072 .preset-card:has-text("Your own question")');
 await host.fill('#course-GE5072 .custom input', 'Best slogan for the UTCC café');
 await host.fill('#course-GE5072 .custom textarea', 'Write one slogan for the UTCC Coffee Corner.');
 await host.click('#course-GE5072 >> text=Open Ladpet');

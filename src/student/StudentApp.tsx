@@ -15,6 +15,7 @@ import {
   adverbsFor,
   amountsFor,
   assignable,
+  cardName,
   shownCharts,
   getPreset,
   titleParts,
@@ -26,7 +27,7 @@ import type {Pub} from '../lib/types.ts';
 import {getApp} from 'firebase/app';
 import {orderedTeams} from '../lib/wall-host.ts';
 import {APP_NAME, Bi, CARD_TINTS, ChartCard, CompanyHead, DbImage, Passage, PostBody, Rich, Spinner} from '../ui/common.tsx';
-import {Tile} from '../ui/tiles.tsx';
+import {Tile, initial} from '../ui/tiles.tsx';
 import {ReviewComposer} from './Review.tsx';
 
 /**
@@ -301,7 +302,7 @@ function Wall({code, onLeave}: {code: string; onLeave: () => void}) {
             {me && (group?.members?.length ?? 0) > 1 && <span className="me-members"> · you: {me}</span>}
             {joined && (
               <button className="link me-switch" onClick={switchGroup}>
-                not your group?
+                {preset.who === 'self' ? 'not you?' : 'not your group?'}
               </button>
             )}
           </div>
@@ -338,7 +339,7 @@ function Wall({code, onLeave}: {code: string; onLeave: () => void}) {
           <GroupJoin client={client} st={st} preset={preset} locked={!!pub.locked || !!pub.revealed} onJoined={onJoined} />
         ) : !st.removed ? (
           <button className="btn" onClick={() => setJoining(true)}>
-            Edit your group's post
+            {preset.who === 'self' ? 'Edit your post' : "Edit your group's post"}
           </button>
         ) : null}
         {!live && !pub.revealed && <Progress pub={pub} />}
@@ -363,7 +364,14 @@ function Intro({preset, prompt}: {preset: Preset; prompt?: string}) {
           <li key={s.label}>
             <span className={`step-label ${s.label.toLowerCase()}`}>{s.label}</span>
             {s.time && <span className="step-time">{s.time}</span>}
-            <span className="step-text">{s.text}</span>
+            <span className="step-text">
+              {s.text}
+              {s.th && (
+                <span className="th" lang="th">
+                  {s.th}
+                </span>
+              )}
+            </span>
           </li>
         ))}
       </ol>
@@ -424,7 +432,8 @@ function MyCompany({preset, company}: {preset: Preset; company: number | undefin
  */
 function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; st: WallState; preset: Preset; locked: boolean; onJoined: (me: string, typed: boolean) => void}) {
   const groups = orderedTeams(st.groups);
-  const solo = preset.who === 'anyone';
+  const self = preset.who === 'self'; // one card per student: a nickname, nothing else
+  const solo = self || preset.who === 'anyone';
   const [members, setMembers] = useState<string[]>(() => Array(preset.who === 'pair' ? 2 : solo ? 1 : 3).fill(''));
   const [groupName, setGroupName] = useState('');
   const [adding, setAdding] = useState<string | null>(null);
@@ -435,7 +444,7 @@ function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; 
   // Two ways in: tap your name in a group that is already on the wall, or start a new one.
   const [tab, setTab] = useState<'tap' | 'new' | null>(null);
   const showTap = groups.length > 0 && (locked || tab === 'tap');
-  const showNew = !locked && (tab === 'new' || groups.length === 0);
+  const showNew = !locked && (tab === 'new' || groups.length === 0 || (self && tab === null));
 
   async function tap(tid: string, who: string, add = false) {
     if (add) {
@@ -472,14 +481,24 @@ function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; 
       await client.join(c.name, list);
       onJoined(list[0], true);
     } catch (x) {
-      setErr(JOIN_ERRORS[x instanceof JoinFailed ? x.code : 'network']);
+      const why = x instanceof JoinFailed ? x.code : 'network';
+      setErr(
+        self && why === 'taken'
+          ? [`There is already a ${c.name}. Is it you? Tap “I already have a post”. If not, add a letter: ${c.name} S`, `มี ${c.name} อยู่แล้ว ถ้าเป็นคุณ ให้แตะ “I already have a post” ถ้าไม่ใช่ ให้เติมตัวอักษร เช่น ${c.name} S`]
+          : JOIN_ERRORS[why],
+      );
       setBusy(false);
     }
   }
 
   return (
     <section className="group-join">
-      {groups.length > 0 && !locked && (
+      {self && groups.length > 0 && !locked && (
+        <button type="button" className="link" onClick={() => setTab(tab === 'tap' ? null : 'tap')}>
+          <Bi en={tab === 'tap' ? 'Make a new post' : 'I already have a post'} th={tab === 'tap' ? 'สร้างโพสต์ใหม่' : 'ฉันมีโพสต์แล้ว'} />
+        </button>
+      )}
+      {!self && groups.length > 0 && !locked && (
         <div className="join-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'tap'} className={`join-tab ${tab === 'tap' ? 'on' : ''}`} onClick={() => setTab('tap')}>
             <Bi en={solo ? 'I\'m already on the wall' : `My ${word} is already here`} th="มีกลุ่มแล้ว แตะชื่อตัวเอง" />
@@ -497,14 +516,14 @@ function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; 
           <div className="group-list">
             {groups.map(([tid, g]) => (
               <div key={tid} className="group-row">
-                <div className="group-name">{g.name}</div>
+                {!self && <div className="group-name">{g.name}</div>}
                 <div className="group-members">
-                  {(g.members?.length ? g.members : [g.name]).map((m) => (
+                  {(!self && g.members?.length ? g.members : [g.name]).map((m) => (
                     <button key={m} type="button" className="chip-btn" disabled={busy} onClick={() => tap(tid, m)}>
                       {m}
                     </button>
                   ))}
-                  {adding === tid ? (
+                  {self ? null : adding === tid ? (
                     <span className="add-me">
                       <input autoFocus value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Your nickname" />
                       <button type="button" className="btn small primary" disabled={busy || !extra.trim()} onClick={() => tap(tid, extra, true)}>
@@ -524,14 +543,14 @@ function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; 
       )}
       {locked ? (
         <div className="notice">
-          <Bi en="New groups are closed — tap your name above, or ask your teacher." th="ปิดรับกลุ่มใหม่แล้ว แตะชื่อของคุณด้านบน หรือถามอาจารย์" />
+          <Bi en="New posts are closed — tap your name above, or ask your teacher." th="ปิดรับโพสต์ใหม่แล้ว แตะชื่อของคุณด้านบน หรือถามอาจารย์" />
         </div>
       ) : !showNew ? null : (
         <form className="join-form card-like" onSubmit={create}>
           <h2>
             <Bi
-              en={solo ? 'Who is writing?' : `Who is in your ${word}?`}
-              th={solo ? 'ใครเป็นคนเขียน (คนเดียวหรือทั้งกลุ่ม)' : 'ใส่ชื่อเล่นของทุกคนในกลุ่ม'}
+              en={self ? "What's your nickname?" : solo ? 'Who is writing?' : `Who is in your ${word}?`}
+              th={self ? 'ชื่อเล่นของคุณคืออะไร' : solo ? 'ใครเป็นคนเขียน (คนเดียวหรือทั้งกลุ่ม)' : 'ใส่ชื่อเล่นของทุกคนในกลุ่ม'}
             />
           </h2>
           {members.map((m, i) => (
@@ -550,11 +569,13 @@ function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; 
               )}
             </div>
           ))}
-          {members.length < LIMITS.members && (
+          {!self && members.length < LIMITS.members && (
             <button type="button" className="link add-person" onClick={() => setMembers([...members, ''])}>
               + Add a person
             </button>
           )}
+          {!self && (
+          <>
           <label htmlFor="group-name">
             <Bi en={`${solo ? 'Group' : word === 'pair' ? 'Pair' : 'Group'} name (optional)`} th="ชื่อกลุ่ม (ไม่ใส่ก็ได้)" />
           </label>
@@ -565,6 +586,8 @@ function GroupJoin({client, st, preset, locked, onJoined}: {client: WallClient; 
             onChange={(e) => setGroupName(e.target.value)}
             placeholder={defaultGroupName(members.map((m) => m.trim()).filter(Boolean)) || (preset.who === 'group' ? 'e.g. your company name' : 'e.g. Mint & Ploy')}
           />
+          </>
+          )}
           <p className="hint">
             <Bi
               en={`Nicknames only — no student IDs.${solo ? '' : ` One phone starts the ${word}; the others choose "My ${word} is already here", tap their name and write on the same post.`}`}
@@ -657,13 +680,15 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
   const fileRef = useRef<HTMLInputElement>(null);
   const synced = useRef<Record<string, string>>(partsOf(mine));
   const desired = useRef<Record<string, string>>({});
-  const mineRef = useRef(mine);
-  mineRef.current = mine;
   const flushing = useRef(false);
   /** The save in progress (Post waits for it, so the post never goes up without the last words). */
   const running = useRef<Promise<void> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaded = useRef(mine !== undefined);
+  // Introduction card: the photo shows in the post the moment it is picked, before the upload is done (Mew, 25 Dec 2026)
+  const [preview, setPreview] = useState<string | null>(null);
+  const [noPhotoOk, setNoPhotoOk] = useState(false);
+  const [editing, setEditing] = useState(!isPosted(mine));
 
   // A "still missing" message goes as soon as they change something.
   useEffect(() => setErr(null), [text, lines, blanks, picks]);
@@ -734,7 +759,9 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
 
   /** Take co-editors' changes for every part this phone has not changed itself. */
   const adopt = useCallback(() => {
-    const remote = partsOf(mineRef.current);
+    // The client's own copy, not the last render's: right after a save (iPhone) React may not have rendered it yet, and the
+    // old copy looked like a co-editor emptying the box: the text blinked and error messages vanished (25 Dec 2026).
+    const remote = partsOf(client.state.mine);
     for (const k of new Set([...Object.keys(remote), ...Object.keys(synced.current)])) {
       const r = remote[k] ?? '';
       const base = synced.current[k] ?? '';
@@ -744,7 +771,7 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
         show(k, r);
       }
     }
-  }, [show]);
+  }, [client, show]);
 
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current) clearTimeout(timer.current);
@@ -792,6 +819,7 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
     if (!loaded.current) {
       // first load after a reload: fill the form from the database
       loaded.current = true;
+      if (isPosted(mine)) setEditing(false);
       synced.current = partsOf(mine);
       for (const [k, v] of Object.entries(synced.current)) show(k, v);
       return;
@@ -818,10 +846,14 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
     if (!f) return;
     setErr(null);
     setBusy('photo');
+    const now = preset.card ? URL.createObjectURL(f) : null;
+    if (now) setPreview(now);
     try {
-      const img = await prepareImage(f);
+      const img = await prepareImage(f, preset.card);
+      if (now) setPreview(img.full); // also for a photo type the browser can't show directly
       await client.setPhoto(img);
     } catch (e) {
+      setPreview(null);
       setErr(
         e instanceof ImageError
           ? e.message === 'too-big'
@@ -830,12 +862,14 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
           : ['Could not upload the photo — check your internet and try again.', 'อัปโหลดรูปไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'],
       );
     }
+    if (now) URL.revokeObjectURL(now);
     setBusy('');
     if (fileRef.current) fileRef.current.value = '';
   }
 
   async function removePhoto() {
     setBusy('photo');
+    setPreview(null);
     await client.setPhoto(null).catch(() => setErr(['Could not remove the photo — try again.', 'ลบรูปไม่สำเร็จ ลองใหม่']));
     setBusy('');
   }
@@ -843,11 +877,16 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
   async function post(e: FormEvent) {
     e.preventDefault();
     if (missing) return setErr(missing);
+    if (preset.card && !mine?.photo && !noPhotoOk) {
+      setNoPhotoOk(true); // asked once: a phone that can't upload must still be able to post
+      return setErr(['Your post has no photo yet. Add one, or press Post again to post without it.', 'โพสต์ยังไม่มีรูป ใส่รูปก่อน หรือกด Post อีกครั้งเพื่อโพสต์โดยไม่มีรูป']);
+    }
     setErr(null);
     setBusy('post');
     try {
       await flush();
       await client.setDone(true);
+      setEditing(false);
     } catch (x) {
       const denied = String((x as {code?: string})?.code ?? x).toLowerCase().includes('permission');
       setErr(
@@ -860,7 +899,102 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
   }
 
   const posted = isPosted(mine);
-  const photoLoad = useMemo(() => () => client.thumb(client.tid!), [client, mine?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const photoLoad = useMemo(() => () => (preset.card ? client.photo(client.tid!) : client.thumb(client.tid!)), [client, preset, mine?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (preset.card) {
+    if (posted && !editing)
+      return (
+        <section className="card-done card-like">
+          <div className="posted-head">
+            <span className="tick">✓</span>
+            <Bi en="Your post is on the wall." th="โพสต์ของคุณขึ้นบอร์ดแล้ว" />
+          </div>
+          <Bi en="Now read the wall. Find someone like you and say hello." th="อ่านโพสต์ของเพื่อน หาคนที่คล้ายคุณ แล้วไปทักทาย" />
+          <button type="button" className="btn" onClick={() => setEditing(true)}>
+            Edit my post
+          </button>
+        </section>
+      );
+    const has = !!preview || !!mine?.photo;
+    /** A starter goes on its own line at the end, ready to be finished. */
+    const start = (s: string) => {
+      const t = text.replace(/\s+$/, '');
+      setText(`${t}${t ? '\n' : ''}${s} `);
+      requestAnimationFrame(() => {
+        const el = document.getElementById('card-message') as HTMLTextAreaElement | null;
+        el?.focus();
+        el?.setSelectionRange(el.value.length, el.value.length);
+      });
+    };
+    return (
+      <form className="composer card-composer" onSubmit={post}>
+        {preset.tests && !posted && <Tests tests={preset.tests} />}
+        <div className="my-card card-like">
+          <div className="my-card-head">
+            <span className="avatar" aria-hidden="true">{initial(client.name)}</span>
+            <h2>{cardName(preset, client.name)}</h2>
+            <span className={`save-state ${saveState}`}>{saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved — check your internet' : saveState === 'saved' ? 'Saved ✓' : ''}</span>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
+          {has ? (
+            <div className="my-card-photo">
+              {preview ? <img src={preview} alt="Your photo" /> : <DbImage key={mine!.at} load={photoLoad} alt="Your photo" />}
+              {busy === 'photo' && <span className="uploading">Uploading…</span>}
+              <div className="photo-btns">
+                <button type="button" className="btn small" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+                  Change photo
+                </button>
+                <button type="button" className="btn small" onClick={removePhoto} disabled={!!busy}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="btn photo-btn" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+              <Bi en="📷 Add your photo" th="ใส่รูปของคุณ" />
+            </button>
+          )}
+          <label htmlFor="card-message">
+            <Bi en={preset.text!.label} th={preset.text!.th} />
+          </label>
+          <CoText id="card-message" minRows={5} value={text} onChange={setText} onBlur={() => void flush().catch(() => {})} placeholder={preset.text!.placeholder} />
+          {preset.topics && (
+            <div className="topics">
+              <Bi className="topics-head" en={`Write about these ${preset.topics.length} topics. Tap one to start a sentence.`} th={`เขียนให้ครบ ${preset.topics.length} หัวข้อ แตะหัวข้อเพื่อเริ่มประโยค`} />
+              {preset.topics.map((t, i) => {
+                const used = text.toLowerCase().includes(t.starter.toLowerCase());
+                return (
+                  <button key={t.starter} type="button" className={`topic ${used ? 'used' : ''}`} aria-pressed={used} disabled={used} onClick={() => start(t.starter)}>
+                    <span className="num">{used ? '✓' : i + 1}</span>
+                    <span className="topic-text">
+                      <b>{t.en}</b>
+                      <span className="th" lang="th">
+                        {t.th}
+                      </span>
+                      <i>{t.starter} …</i>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {posted ? (
+            <button type="button" className="btn primary big" onClick={() => void flush().then(() => setEditing(false), () => {})}>
+              Done
+            </button>
+          ) : (
+            <button className="btn primary big" disabled={!!busy}>
+              {busy === 'post' ? 'Posting…' : 'Post on Ladpet'}
+            </button>
+          )}
+          {err && <Bi className="error" en={err[0]} th={err[1]} />}
+          <p className="hint">
+            <Bi en="This wall is for our class. It is deleted after two weeks." th="บอร์ดนี้สำหรับห้องเรียนของเรา และจะถูกลบหลังจากสองสัปดาห์" />
+          </p>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form className="composer card-like" onSubmit={post}>
@@ -964,6 +1098,23 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
         )}
       </p>
     </form>
+  );
+}
+
+/** The two outside tests, opened in a new tab so the post stays where it is. */
+function Tests({tests}: {tests: NonNullable<Preset['tests']>}) {
+  return (
+    <section className="tests card-like">
+      <h2>
+        <Bi en="First, do these two tests" th="ทำแบบทดสอบสองชุดนี้ก่อน" />
+      </h2>
+      {tests.map((t) => (
+        <a key={t.url} className="test-link" href={t.url} target="_blank" rel="noopener noreferrer">
+          <b>{t.name} ↗</b>
+          <Bi en={t.en} th={t.th} />
+        </a>
+      ))}
+    </section>
   );
 }
 
@@ -1214,7 +1365,7 @@ function Board({client, st, preset}: {client: WallClient; st: WallState; preset:
     );
   };
   return (
-    <div className={`phone-board ${preset.companies ? 'companies' : ''}`}>
+    <div className={`phone-board ${preset.companies ? 'companies' : ''} ${preset.card ? 'cards' : ''}`}>
       {preset.companies
         ? [...teams].sort(([a], [b]) => (st.posts[a].choice ?? 99) - (st.posts[b].choice ?? 99)).map(tile)
         : preset.charts
@@ -1230,7 +1381,7 @@ function Board({client, st, preset}: {client: WallClient; st: WallState; preset:
         : teams.map(tile)}
       {!teams.length && <p className="empty">No posts yet.</p>}
       {open && (
-        <PhotoViewer onClose={() => setOpen(null)} title={st.teams[open]?.name ?? ''}>
+        <PhotoViewer onClose={() => setOpen(null)} title={cardName(preset, st.teams[open]?.name ?? '')}>
           {st.posts[open]?.photo && <DbImage load={() => client.photo(open)} alt={st.teams[open]?.name ?? ''} />}
           {st.posts[open] && (
             <div className="viewer-text">

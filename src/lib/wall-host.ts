@@ -14,7 +14,7 @@ import {
 } from 'firebase/database';
 import {assignable, getPreset} from './presets.ts';
 import {MAX_PROJECTS, type Handout, type Pool, handoutOf, keyOf, nextProject, parseJson} from './review.ts';
-import {type Post, type PresetId, type Pub, REVIEW_STALE_MS, type RosterRow, STALE_MS, type Team, UNSAVED_STALE_MS, isPosted} from './types.ts';
+import {CARDS_STALE_MS, type Post, type PresetId, type Pub, REVIEW_STALE_MS, type RosterRow, STALE_MS, type Team, UNSAVED_STALE_MS, isPosted} from './types.ts';
 
 export type HostView = {
   code: string;
@@ -166,7 +166,8 @@ export class WallHost {
    *  The boards archiver deletes walls at 3 h after saving them; the host page and the hourly job only catch
    *  what it missed, so they wait FALLBACK_STALE_MS, and UNSAVED_STALE_MS if the wall's posts are showing (the archiver
    *  would publish them, so it has not run yet). Peer-review walls (never on the boards site) wait
-   *  REVIEW_STALE_MS, so the after-class copy to Mew's folder can still find them. Returns how many. */
+   *  REVIEW_STALE_MS, so the after-class copy to Mew's folder can still find them. Introduction cards wait CARDS_STALE_MS,
+   *  or go at the next clean-up once Finish was pressed. Returns how many. */
   static async cleanupStale(db: Database, serverNow: number, olderThan = STALE_MS): Promise<number> {
     const q = query(ref(db, 'wallIndex'), orderByChild('createdAt'), endAt(serverNow - olderThan - 60_000), limitToFirst(100));
     const snap = await get(q);
@@ -176,9 +177,10 @@ export class WallHost {
     });
     const doomed: Record<string, null> = {};
     for (const [code, createdAt] of found) {
-      if (createdAt > serverNow - UNSAVED_STALE_MS - 60_000) {
+      if (createdAt > serverNow - CARDS_STALE_MS - 60_000) {
         const pub = (await get(ref(db, `walls/${code}/pub`)).catch(() => null))?.val() as Pub | null;
-        const keep = pub && (getPreset(pub.preset).review ? REVIEW_STALE_MS : pub.live || pub.revealed ? UNSAVED_STALE_MS : 0);
+        const p = pub && getPreset(pub.preset);
+        const keep = pub && (p!.review ? REVIEW_STALE_MS : p!.card ? (pub.ended ? 0 : CARDS_STALE_MS) : pub.live || pub.revealed ? UNSAVED_STALE_MS : 0);
         if (keep && createdAt > serverNow - keep - 60_000) continue;
       }
       doomed[`walls/${code}`] = null;

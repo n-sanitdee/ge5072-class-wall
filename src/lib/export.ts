@@ -1,5 +1,5 @@
 // "Save the Ladpet": one self-contained HTML file (photos embedded) — KPI teaching-technique evidence.
-import {GOOD_P, NINE, type Preset, fullTitle, shownCharts, titleParts} from './presets.ts';
+import {GOOD_P, NINE, type Preset, cardName, fullTitle, shownCharts, titleParts} from './presets.ts';
 import {chartSvg} from '../ui/chart-svg.ts';
 import {type Post, type Pub, type Team, isPosted, parseSection, sectionLabel} from './types.ts';
 import {defaultGroupName} from './wall-client.ts';
@@ -108,7 +108,7 @@ export function buildWallHtml(opts: {
     } else if (preset.fields) parts.push(...preset.fields.items.map((_, i) => (f(i) ? `<p class="sent"><span class="sent-n">${i + 1}</span>${esc(f(i)!)}</p>` : '')));
     if (p.text) parts.push(`<p class="text">${esc(p.text)}</p>`);
     const who = t.members?.length && defaultGroupName(t.members) !== t.name ? `<div class="who">${esc(t.members.join(', '))}</div>` : '';
-    return `<article${img ? ' class="photo"' : ''}><h2>${esc(t.name)}</h2>${who}${parts.join('')}</article>`;
+    return `<article${img ? ' class="photo"' : ''}><h2>${esc(cardName(preset, t.name))}</h2>${who}${parts.join('')}</article>`;
   };
   const accentHi = preset.theme === 'teal' ? '#d9480f' : '#db2777';
   const cards = preset.charts

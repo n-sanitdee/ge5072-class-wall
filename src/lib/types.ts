@@ -25,7 +25,7 @@ export function sectionLabel(value: string): string {
   return `${course} · ${code}`;
 }
 
-export type PresetId = 'wk12-company' | 'wk13-spot9' | 'wk13-profile' | 'wk14-chart' | 'wk14-company' | 'wk14-company2' | 'wk14-changed' | 'wk16-review' | 'custom';
+export type PresetId = 'ge5071-hello' | 'wk12-company' | 'wk13-spot9' | 'wk13-profile' | 'wk14-chart' | 'wk14-company' | 'wk14-company2' | 'wk14-changed' | 'wk16-review' | 'custom';
 
 /** Public part of a wall: phones read it with the code. Only the host writes it. */
 export type Pub = {
@@ -93,6 +93,10 @@ export const UNSAVED_STALE_MS = 72 * 60 * 60 * 1000;
 /** Week 16 peer-review walls wait a day instead (Mew, 21 Nov 2026): scripts/collect-reviews.ts copies them to her
  *  private folder after class, and a scheduled run on her Mac can start hours late. */
 export const REVIEW_STALE_MS = 24 * 60 * 60 * 1000;
+
+/** GE5071 Week 1 introduction cards (students' own photos, never on the boards site): the wall stays open for the first
+ *  two classes and the add/drop days, then it is deleted. A finished one goes at the next clean-up. */
+export const CARDS_STALE_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** Limits shared by the phone, the host and database.rules.json. Answers have no length limit (Mew, 27 Oct 2026). */
 export const LIMITS = {
