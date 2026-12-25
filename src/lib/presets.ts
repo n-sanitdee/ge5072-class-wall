@@ -5,7 +5,7 @@
 // the custom wall shows posts straight away.
 import type {CourseId, PresetId} from './types.ts';
 
-export type Step = {label: 'THINK' | 'PAIR' | 'SHARE' | 'GROUP' | 'POST' | 'TEST' | 'TALK'; time: string; text: string; th?: string};
+export type Step = {label: 'THINK' | 'PAIR' | 'SHARE' | 'GROUP' | 'POST' | 'TALK'; time: string; text: string; th?: string};
 
 /** A sentence line (Wk14 TPS). */
 export type Field = {label: string; hint?: string; required?: boolean};
@@ -35,10 +35,10 @@ export type Preset = {
   course?: CourseId;
   /** Introduction cards (GE5071 Week 1): "Hi, I'm Mint!", a photo with the message under it; photo-and-name tiles on the projector. */
   card?: boolean;
-  /** What the message must cover; tapping a starter puts it in the box. */
-  topics?: {en: string; th: string; starter: string}[];
-  /** Outside tests to do first; their results go in the message. */
-  tests?: {name: string; url: string; en: string; th: string}[];
+  /** Suggested topics for the message, shown as bullets. */
+  topics?: {en: string; th: string}[];
+  /** Short boxes under the message for test results (saved as f0, f1 …); never required. */
+  results?: {label: string; th: string; placeholder: string}[];
   /** Never on the public boards site. The id must also be in PRIVATE in ge5072-ladpet-boards tools/archive.py. */
   private?: boolean;
   theme: 'indigo' | 'teal';
@@ -194,10 +194,9 @@ export function adverbsFor(v: TrendVerb | undefined): string[] {
 export const WHEN_OPTIONS = ['last year', 'in 2025', 'in 2024', 'last month', 'in May', 'over the past six months', 'between January and June'];
 
 export const PRESETS: Preset[] = [
-  // ── GE5071 Week 1 · Meet the Class (Mew, 25 Dec 2026): each student posts a photo with a message under it and covers six
-  // topics. 1–3 are the Week 1 slides' own questions (slide 5 Find Someone Who, slide 13 Food and You) in the simple
-  // present of Unit 1A; 4–5 are the results of the two tests from her GE5072 Week 1 post "Getting to Know Yourself"
-  // (Teams, 10 Aug 2026); 6 gives classmates a first question (small talk: Unit 2B, SB pp. 20–21, Role-play 1). ──
+  // ── GE5071 Week 1 · Meet the Class (Mew, 25 Dec 2026): each student posts a photo with a message under it. The topics are only
+  // suggestions, as bullets, and students write their own sentences. The VIA and MBTI tests are on the Week 1 slides (from
+  // her GE5072 Week 1 post "Getting to Know Yourself"); here students only type their results. ──
   {
     id: 'ge5071-hello',
     course: 'GE5071',
@@ -210,34 +209,22 @@ export const PRESETS: Preset[] = [
     live: true,
     card: true,
     private: true,
-    tests: [
-      {
-        name: 'VIA Character Strengths',
-        url: 'https://www.viacharacter.org/account/register',
-        en: 'About 15 minutes. Free, but you need to sign up. Find your number 1 strength.',
-        th: 'ประมาณ 15 นาที ฟรี แต่ต้องสมัครก่อน เลือกภาษาไทยได้ ดูว่าจุดแข็งอันดับ 1 ของคุณคืออะไร',
-      },
-      {
-        name: '16Personalities (MBTI-style)',
-        url: 'https://www.16personalities.com/th',
-        en: 'About 10 minutes. Free and in Thai. Find your four letters, for example ISFJ.',
-        th: 'ประมาณ 10 นาที ฟรี และเป็นภาษาไทย ดูว่าตัวอักษร 4 ตัวของคุณคืออะไร เช่น ISFJ',
-      },
-    ],
     topics: [
-      {en: 'Your home', th: 'บ้านเกิด', starter: 'I come from'},
-      {en: 'Food you love', th: 'อาหารที่ชอบ', starter: 'I love'},
-      {en: 'What you do after class', th: 'สิ่งที่มักทำหลังเลิกเรียน', starter: 'After class, I usually'},
-      {en: 'Your number 1 VIA strength', th: 'จุดแข็งอันดับ 1 จากแบบทดสอบ VIA', starter: 'My top strength is'},
-      {en: 'Your four letters (MBTI)', th: 'ตัวอักษร 4 ตัวจาก 16Personalities', starter: 'My four letters are'},
-      {en: 'Something to ask you about', th: 'เรื่องที่อยากให้เพื่อนชวนคุย', starter: 'Ask me about'},
+      {en: 'Where you come from', th: 'มาจากที่ไหน'},
+      {en: 'Food you like', th: 'อาหารที่ชอบ'},
+      {en: 'Your favorite subject', th: 'วิชาที่ชอบ'},
+      {en: 'Three words that describe you', th: 'ขอคำแทนตัวเองสามคำ'},
+      {en: 'What you think about English', th: 'มุมมองต่อภาษาอังกฤษ'},
     ],
-    text: {label: 'Your message', th: 'ข้อความของคุณ', placeholder: 'Write about the six topics below.', required: true},
+    results: [
+      {label: 'VIA strengths', th: 'จุดแข็งจาก VIA', placeholder: 'e.g. Kindness'},
+      {label: 'MBTI type', th: 'ตัวอักษร 4 ตัว', placeholder: 'e.g. ISFJ'},
+    ],
+    text: {label: 'Your message', th: 'ข้อความของคุณ', placeholder: 'Write about yourself here.', required: true},
     intro: 'Say hello to the class with a photo and a short message.',
     introTh: 'มาทักทายเพื่อนในห้องด้วยรูปและข้อความสั้น ๆ',
     steps: [
-      {label: 'TEST', time: '25 min', text: 'Do two short tests at home. Keep your results.', th: 'ทำแบบทดสอบสั้น ๆ สองชุดที่บ้าน แล้วเก็บผลไว้'},
-      {label: 'POST', time: '10 min', text: 'Add your photo. Write your message under it and post.', th: 'ใส่รูปของคุณ เขียนข้อความใต้รูป แล้วโพสต์'},
+      {label: 'POST', time: '10 min', text: 'Add your photo. Write a message under it and type your test results.', th: 'ใส่รูปของคุณ เขียนข้อความใต้รูป แล้วพิมพ์ผลแบบทดสอบ'},
       {label: 'TALK', time: '5 min', text: 'Read the wall. Find someone like you and say hello.', th: 'อ่านโพสต์ของเพื่อน หาคนที่คล้ายคุณ แล้วไปทักทาย'},
     ],
   },

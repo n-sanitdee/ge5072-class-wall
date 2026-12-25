@@ -36,16 +36,19 @@ GE5072 ones. GitHub starts that job late (often hours), so the clean-up keeps an
 
 ## Wk 1 · C0 · Meet the Class (GE5071, 25 Dec 2026)
 
-Each student types a nickname, adds a photo (it shows in the post at once), and writes a message right under it. Six topics are
-listed below the box: home, food, after class, number 1 VIA strength, four letters (MBTI), and "Ask me about …". Tapping a topic
-puts its starter in the box. The two tests are linked at the top; they come from the GE5072 Week 1 Teams post "Getting to
-Know Yourself". The projector shows a class photo (photo + name, all on one screen); click a tile for the message, or press
-**Pick someone** for a random student. **Copy the link for Teams** gives the link of that section's wall.
+Each student types a nickname, adds a photo (it shows in the post at once), and writes a message right under it. Five suggested
+topics are listed as bullets, and students write their own sentences: where you come from, food you like, your favorite subject,
+three words that describe you, and what you think about English. Two short boxes take the results of the VIA and MBTI tests. The
+tests themselves are on the Week 1 slides. Photos up to 100 MB are fine (every wall): the phone shrinks them first. The projector
+shows photo + name cards of one fixed size, also with a single post, and all cards get smaller only when the class no longer
+fits; click a card for the message, or press **Pick someone** for a random student. To delete a post, point at the card
+and press ✕ (or **Delete this post** in the big view): photo, message, and name go, and the student can post again. **Copy the link for Teams** gives the link of
+that section's wall.
 
 **Private:** these walls show students' faces, so they are never published on the boards site (`private` here **and** `PRIVATE` in
 `ge5072-ladpet-boards/tools/archive.py`: the archiver must have the id before the app offers the activity). A wall stays
 open for 14 days (`CARDS_STALE_MS`), so late students can add themselves, and is then deleted; after **Finish** it goes at
-the next clean-up. **Save the Ladpet** keeps a copy on the teacher's computer. Test: `tests/hello-test.ts`.
+the next clean-up. **Save the Ladpet** keeps a copy on the teacher's computer. Test: `tests/hello-test.ts` (big photos: `python3 tests/make-big-photos.py` first).
 
 ## Built-in activities (GE5072)
 

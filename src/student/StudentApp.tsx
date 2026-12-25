@@ -312,9 +312,13 @@ function Wall({code, onLeave}: {code: string; onLeave: () => void}) {
       <main className="phone-main">
         {st.removed && client.tid ? (
           <div className="notice">
-            <Bi en="Your teacher removed this group. Join again if you need to." th="อาจารย์ลบกลุ่มนี้ออกแล้ว ถ้าต้องการให้เข้าร่วมใหม่" />
+            {preset.card ? (
+              <Bi en="Your teacher deleted this post. You can make a new one." th="อาจารย์ลบโพสต์นี้แล้ว สร้างโพสต์ใหม่ได้" />
+            ) : (
+              <Bi en="Your teacher removed this group. Join again if you need to." th="อาจารย์ลบกลุ่มนี้ออกแล้ว ถ้าต้องการให้เข้าร่วมใหม่" />
+            )}
             <button className="btn primary" onClick={rejoin}>
-              Join again
+              {preset.card ? 'Make a new post' : 'Join again'}
             </button>
           </div>
         ) : null}
@@ -734,6 +738,12 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
           : [`Write sentence${empty.length > 1 ? 's' : ''} ${list} — two each.`, `เขียนประโยคที่ ${empty.join(', ')} ให้ครบ (คนละ 2 ประโยค)`];
       }
     }
+  } else if (preset.card) {
+    preset.results?.forEach((_, i) => {
+      const v = lines[`f${i}`];
+      if (v?.trim()) fields[`f${i}`] = v;
+    });
+    if (!text.trim()) missing = ['Write your message first.', 'เขียนข้อความก่อน'];
   } else if (!text.trim() && !mine?.photo) {
     missing = photoAllowed && preset.id === 'wk13-spot9' ? ['Add your photo (or type your fixes).', 'เพิ่มรูป (หรือพิมพ์คำที่แก้)'] : ['Type your answer.', 'พิมพ์คำตอบ'];
   }
@@ -742,7 +752,7 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
   desired.current = want;
 
   /** Typed text merges with co-editors' typing; tap-built parts (b…) simply take the latest. */
-  const mergeable = (k: string) => k === 'text' || (!!preset.fields && k.startsWith('f'));
+  const mergeable = (k: string) => k === 'text' || (!!(preset.fields || preset.results) && k.startsWith('f'));
 
   /** Show a value that came from the database (a co-editor's change) in the form. */
   const show = useCallback(
@@ -750,7 +760,7 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
       desired.current = {...desired.current, [k]: v};
       const i = Number(k.slice(1));
       if (k === 'text') setText(v);
-      else if (preset.fields && k[0] === 'f') setLines((l) => ({...l, [k]: v}));
+      else if ((preset.fields || preset.results) && k[0] === 'f') setLines((l) => ({...l, [k]: v}));
       else if (preset.frames && k[0] === 'b') setBlanks((all) => preset.frames!.map((_, j) => (j === i ? parseBlanks(v || undefined) : (all[j] ?? []))));
       else if (preset.builder && k[0] === 'b') setPicks((all) => preset.builder!.map((_, j) => (j === i ? parsePick(v || undefined) : (all[j] ?? EMPTY_PICK))));
     },
@@ -846,18 +856,19 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
     if (!f) return;
     setErr(null);
     setBusy('photo');
-    const now = preset.card ? URL.createObjectURL(f) : null;
+    // a very big file is shrunk first: showing it as it is would make the phone open it twice
+    const now = preset.card && f.size < 20 * 1024 * 1024 ? URL.createObjectURL(f) : null;
     if (now) setPreview(now);
     try {
       const img = await prepareImage(f, preset.card);
-      if (now) setPreview(img.full); // also for a photo type the browser can't show directly
+      if (preset.card) setPreview(img.full); // also for a photo type the browser can't show directly
       await client.setPhoto(img);
     } catch (e) {
       setPreview(null);
       setErr(
         e instanceof ImageError
           ? e.message === 'too-big'
-            ? ['This photo is too big. Take a screenshot of it and post that.', 'รูปใหญ่เกินไป ลองแคปหน้าจอแล้วโพสต์แทน']
+            ? ['This photo is over 100 MB. Choose a smaller one.', 'รูปนี้ใหญ่เกิน 100 MB กรุณาเลือกรูปที่เล็กกว่านี้']
             : ["Can't read this photo. Try a screenshot (PNG or JPG).", 'เปิดรูปนี้ไม่ได้ ลองใช้ภาพแคปหน้าจอ (PNG หรือ JPG)']
           : ['Could not upload the photo — check your internet and try again.', 'อัปโหลดรูปไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'],
       );
@@ -916,19 +927,8 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
         </section>
       );
     const has = !!preview || !!mine?.photo;
-    /** A starter goes on its own line at the end, ready to be finished. */
-    const start = (s: string) => {
-      const t = text.replace(/\s+$/, '');
-      setText(`${t}${t ? '\n' : ''}${s} `);
-      requestAnimationFrame(() => {
-        const el = document.getElementById('card-message') as HTMLTextAreaElement | null;
-        el?.focus();
-        el?.setSelectionRange(el.value.length, el.value.length);
-      });
-    };
     return (
       <form className="composer card-composer" onSubmit={post}>
-        {preset.tests && !posted && <Tests tests={preset.tests} />}
         <div className="my-card card-like">
           <div className="my-card-head">
             <span className="avatar" aria-hidden="true">{initial(client.name)}</span>
@@ -951,7 +951,7 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
             </div>
           ) : (
             <button type="button" className="btn photo-btn" onClick={() => fileRef.current?.click()} disabled={!!busy}>
-              <Bi en="📷 Add your photo" th="ใส่รูปของคุณ" />
+              {busy === 'photo' ? <Bi en="Getting your photo ready…" th="กำลังเตรียมรูป…" /> : <Bi en="📷 Add your photo" th="ใส่รูปของคุณ" />}
             </button>
           )}
           <label htmlFor="card-message">
@@ -960,22 +960,40 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
           <CoText id="card-message" minRows={5} value={text} onChange={setText} onBlur={() => void flush().catch(() => {})} placeholder={preset.text!.placeholder} />
           {preset.topics && (
             <div className="topics">
-              <Bi className="topics-head" en={`Write about these ${preset.topics.length} topics. Tap one to start a sentence.`} th={`เขียนให้ครบ ${preset.topics.length} หัวข้อ แตะหัวข้อเพื่อเริ่มประโยค`} />
-              {preset.topics.map((t, i) => {
-                const used = text.toLowerCase().includes(t.starter.toLowerCase());
-                return (
-                  <button key={t.starter} type="button" className={`topic ${used ? 'used' : ''}`} aria-pressed={used} disabled={used} onClick={() => start(t.starter)}>
-                    <span className="num">{used ? '✓' : i + 1}</span>
-                    <span className="topic-text">
-                      <b>{t.en}</b>
-                      <span className="th" lang="th">
-                        {t.th}
-                      </span>
-                      <i>{t.starter} …</i>
+              <Bi className="topics-head" en="Suggested topics. Write your own sentences." th="หัวข้อแนะนำ เขียนเป็นประโยคของตัวเองได้เลย" />
+              <ul>
+                {preset.topics.map((t) => (
+                  <li key={t.en}>
+                    {t.en}{' '}
+                    <span className="th" lang="th">
+                      {t.th}
                     </span>
-                  </button>
-                );
-              })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {preset.results && (
+            <div className="results">
+              <Bi className="results-head" en="Your test results" th="ผลแบบทดสอบของคุณ" />
+              {preset.results.map((r, i) => (
+                <label key={r.label} className="result">
+                  <span>
+                    {r.label}
+                    <span className="th" lang="th">
+                      {r.th}
+                    </span>
+                  </span>
+                  <input
+                    className="small-input"
+                    autoComplete="off"
+                    value={lines[`f${i}`] ?? ''}
+                    placeholder={r.placeholder}
+                    onChange={(e) => setLines((l) => ({...l, [`f${i}`]: e.target.value}))}
+                    onBlur={() => void flush().catch(() => {})}
+                  />
+                </label>
+              ))}
             </div>
           )}
           {posted ? (
@@ -1098,23 +1116,6 @@ function Composer({client, st, preset, photoAllowed, live, revealed}: {client: W
         )}
       </p>
     </form>
-  );
-}
-
-/** The two outside tests, opened in a new tab so the post stays where it is. */
-function Tests({tests}: {tests: NonNullable<Preset['tests']>}) {
-  return (
-    <section className="tests card-like">
-      <h2>
-        <Bi en="First, do these two tests" th="ทำแบบทดสอบสองชุดนี้ก่อน" />
-      </h2>
-      {tests.map((t) => (
-        <a key={t.url} className="test-link" href={t.url} target="_blank" rel="noopener noreferrer">
-          <b>{t.name} ↗</b>
-          <Bi en={t.en} th={t.th} />
-        </a>
-      ))}
-    </section>
   );
 }
 

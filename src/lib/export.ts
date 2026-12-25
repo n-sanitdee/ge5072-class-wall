@@ -107,6 +107,7 @@ export function buildWallHtml(opts: {
       if (rows) parts.push(`<dl>${rows}</dl>`);
     } else if (preset.fields) parts.push(...preset.fields.items.map((_, i) => (f(i) ? `<p class="sent"><span class="sent-n">${i + 1}</span>${esc(f(i)!)}</p>` : '')));
     if (p.text) parts.push(`<p class="text">${esc(p.text)}</p>`);
+    if (preset.results) parts.push(`<dl>${preset.results.map((r, i) => (f(i) ? `<dt>${esc(r.label)}</dt><dd>${esc(f(i)!)}</dd>` : '')).join('')}</dl>`);
     const who = t.members?.length && defaultGroupName(t.members) !== t.name ? `<div class="who">${esc(t.members.join(', '))}</div>` : '';
     return `<article${img ? ' class="photo"' : ''}><h2>${esc(cardName(preset, t.name))}</h2>${who}${parts.join('')}</article>`;
   };

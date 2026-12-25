@@ -75,6 +75,7 @@ export function Tile({
   style,
   extra,
   rkey,
+  onDelete,
 }: {
   name: string;
   members?: string[];
@@ -90,6 +91,8 @@ export function Tile({
   extra?: ReactNode;
   /** Wk16 peer review: Ajarn's marks for this group's projects (her scores on the tile). */
   rkey?: Record<string, string>;
+  /** Introduction cards on the projector: the teacher's delete button. */
+  onDelete?: () => void;
 }) {
   const body = useRef<HTMLDivElement>(null);
   const words = hasWords(post);
@@ -101,6 +104,20 @@ export function Tile({
   if (preset.card)
     return (
       <article className={`ptile card ${fit ? 'fit' : ''} ${you ? 'mine' : ''}`} style={{background: tint, ...style}} onClick={onClick}>
+        {onDelete && (
+          <button
+            type="button"
+            className="ptile-del"
+            aria-label={`Delete ${name}'s post`}
+            title={`Delete ${name}'s post`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+          >
+            ✕
+          </button>
+        )}
         {photo ? <DbImage key={post.at} load={thumb} alt={name} className="ptile-img" lazy={!fit} /> : <div className="ptile-initial" aria-hidden="true">{initial(name)}</div>}
         <header className="ptile-head">
           <b>{fit ? name : cardName(preset, name)}</b>
@@ -146,7 +163,6 @@ const PHOTO_ROOM = 1400;
 const CHARTS_ROOM = 6 * 260;
 
 export function itemFor(id: string, post: Post, preset?: Preset): Item {
-  if (preset?.card) return {id, photo: false, chars: 120}; // all the same size, like a class photo
   if (preset?.review) return {id, photo: false, chars: 120 * Math.max(1, ['f0', 'f1', 'f2'].filter((k) => post.fields?.[k]).length)};
   const chars =
     (post.text?.length ?? 0) +
@@ -213,8 +229,40 @@ export function layoutTiles(items: Item[], w: number, h: number, gap: number) {
   return best;
 }
 
-/** All tiles on one screen, no scrolling. */
-export function FitBoard({items, render, className}: {items: Item[]; render: (id: string, style: CSSProperties) => ReactNode; className?: string}) {
+/**
+ * Introduction cards have one fixed size (Mew, 25 Dec 2026: "even one submits instead of a very big box"): two and a half
+ * rows to the screen, four wide by five tall. Only when the class no longer fits do all cards go down one step together.
+ */
+export function layoutCards(n: number, w: number, h: number, gap: number): {w: number; h: number; cols: number} {
+  let best = {w: 0, h: 0, cols: 1};
+  for (let step = 1; step > 0.15; step *= 0.87) {
+    const ch = Math.floor(h * 0.38 * step);
+    const cw = Math.floor(ch * 0.8);
+    const cols = Math.max(1, Math.floor((w + gap) / (cw + gap)));
+    best = {w: cw, h: ch, cols};
+    if (Math.ceil(n / cols) * (ch + gap) - gap <= h) break;
+  }
+  return best;
+}
+
+/** Introduction cards on the projector, from the top left. */
+export function CardBoard({ids, render}: {ids: string[]; render: (id: string, style: CSSProperties) => ReactNode}) {
+  const {box, size} = useSize();
+  const gap = ids.length > 30 ? 8 : 14;
+  const lay = size.w ? layoutCards(ids.length, size.w, size.h, gap) : null;
+  return (
+    <div
+      ref={box}
+      className="fit-board card-board"
+      style={lay ? {gap, gridTemplateColumns: `repeat(${lay.cols}, ${lay.w}px)`, gridAutoRows: `${lay.h}px`} : undefined}
+    >
+      {lay && ids.map((id) => render(id, {}))}
+    </div>
+  );
+}
+
+/** An element's inner size, kept up to date. */
+function useSize() {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({w: 0, h: 0});
   useLayoutEffect(() => {
@@ -226,6 +274,12 @@ export function FitBoard({items, render, className}: {items: Item[]; render: (id
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  return {box, size};
+}
+
+/** All tiles on one screen, no scrolling. */
+export function FitBoard({items, render, className}: {items: Item[]; render: (id: string, style: CSSProperties) => ReactNode; className?: string}) {
+  const {box, size} = useSize();
   const gap = items.length > 30 ? 6 : items.length > 12 ? 10 : 14;
   const lay = size.w && items.length ? layoutTiles(items, size.w, size.h, gap) : null;
   return (

@@ -2386,15 +2386,10 @@ html.is-host {
 .review-sum .rev-score span { opacity: 0.7; }
 
 /* ── introduction cards (GE5071 Week 1 · Meet the Class, 25 Dec 2026): the photo with the message under it ── */
-.step-text .th,
-.topic .th {
+.step-text .th {
   display: block;
   font-size: 0.88em;
   color: var(--muted);
-}
-.step-label.test {
-  background: var(--good);
-  color: #fff;
 }
 .step-label.talk {
   background: var(--hi);
@@ -2402,28 +2397,13 @@ html.is-host {
 }
 .card-composer,
 .my-card,
-.tests,
 .card-done {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.tests h2,
 .my-card h2 {
   margin: 0;
-}
-.test-link {
-  display: block;
-  color: var(--ink);
-  text-decoration: none;
-  border: 2px solid var(--ink);
-  border-radius: 14px;
-  padding: 10px 12px;
-  background: var(--accent-soft);
-}
-.test-link b {
-  color: var(--accent-deep);
-  font-size: 1.05rem;
 }
 .my-card-head {
   display: flex;
@@ -2459,7 +2439,7 @@ html.is-host {
   width: 100%;
   height: auto;
   min-height: 120px;
-  max-height: 300px;
+  max-height: 240px;
   object-fit: contain;
   background: #f4efe4;
   border: 2px solid var(--ink);
@@ -2495,36 +2475,65 @@ html.is-host {
   color: var(--ink);
 }
 .topics {
+  background: var(--accent-soft);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.topics-head .en,
+.results-head .en {
+  font-weight: 700;
+  color: var(--ink);
+}
+.topics ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  color: var(--ink);
+}
+.topics li {
+  margin: 3px 0;
+  line-height: 1.4;
+}
+.topics li .th {
+  display: inline-block;
+  color: var(--muted);
+}
+.results {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.topic {
-  display: flex;
-  align-items: flex-start;
+.result {
+  display: grid;
+  grid-template-columns: 8.2em minmax(0, 1fr);
+  align-items: center;
   gap: 10px;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: var(--ink);
-  background: #fff;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  padding: 8px 10px;
-  cursor: pointer;
-}
-.topic i {
-  display: block;
-  font-style: normal;
   font-weight: 700;
-  color: var(--accent-deep, var(--accent));
+  color: var(--ink);
 }
-.topic.used {
-  background: #e9f9f1;
-  cursor: default;
+.result .th {
+  display: block;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: var(--muted);
 }
-.topic.used .num {
-  background: var(--good);
+.result .small-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+.post-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 8px 0 0;
+}
+.post-results span {
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 9px;
+  padding: 1px 8px;
+  overflow-wrap: anywhere;
 }
 
 /* the wall on phones: two square photos across, the message under each */
@@ -2556,6 +2565,10 @@ html.is-host {
 }
 
 /* the projector: a class photo, every tile the same size (photo and name; click for the message) */
+.card-board {
+  align-content: start;
+  justify-content: start;
+}
 .ptile.card.fit {
   container-type: size;
   padding: 0.35rem 0.35rem 0.3rem;
@@ -2580,60 +2593,56 @@ html.is-host {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* the teacher's delete button: appears when the mouse is on the card (always there on a touch screen) */
+.ptile-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: #b91c1c;
+  font: 700 14px/1 var(--font, system-ui);
+  cursor: pointer;
+}
+.ptile-del:hover {
+  background: #b91c1c;
+  color: #fff;
+}
+@media (hover: hover) {
+  .ptile-del {
+    opacity: 0;
+  }
+  .ptile:hover .ptile-del,
+  .ptile-del:focus-visible {
+    opacity: 1;
+  }
+}
 .host-topics {
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-.host-topics h2 {
-  margin: 0 0 0.8rem;
-  font-size: 1.7rem;
-}
-.host-topics ol {
-  list-style: none;
-  counter-reset: t;
-  margin: 0;
-  padding: 0 6px 6px 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-}
-.host-topics li {
-  counter-increment: t;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 0.8rem;
   background: #fff;
   border: 2px solid var(--ink);
-  border-radius: 16px;
-  box-shadow: 4px 4px 0 var(--ink);
-  padding: 0.7rem 1rem;
+  border-radius: 18px;
+  padding: 1.2rem 1.8rem;
 }
-.host-topics li::before {
-  content: counter(t);
-  grid-row: 1 / span 3;
-  align-self: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.3rem;
+.host-topics h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.8rem;
 }
-.host-topics b {
-  font-size: 1.4rem;
+.host-topics ul {
+  margin: 0 0 1.2rem;
+  padding-left: 1.3em;
+  font-size: 1.6rem;
+  line-height: 1.6;
   color: var(--ink);
 }
 .host-topics span {
   color: var(--muted);
-  font-size: 1.1rem;
-}
-.host-topics i {
-  font-style: normal;
-  font-weight: 700;
-  font-size: 1.2rem;
-  color: var(--accent-deep, var(--accent));
+  font-weight: 500;
 }

@@ -206,6 +206,18 @@ export function PostBody({post, preset, big, chart, rkey}: {post: Post; preset: 
         </>
       )}
       {post.text && <p className="post-text">{post.text}</p>}
+      {/* introduction cards: the VIA and MBTI results the student typed */}
+      {preset.results?.some((_, i) => f(i)) && (
+        <p className="post-results">
+          {preset.results.map((r, i) =>
+            f(i) ? (
+              <span key={r.label}>
+                <b>{r.label}</b> {f(i)}
+              </span>
+            ) : null,
+          )}
+        </p>
+      )}
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {APP_NAME, CARD_TINTS, ChartCard, DbImage, PostBody, Rich, Spinner, forma
 import {cachedPool} from '../lib/pool.ts';
 import {type Handout, parseJson} from '../lib/review.ts';
 import {PoolUnlock, ReviewDetail} from './ReviewHost.tsx';
-import {FitBoard, Tile, itemFor, membersLine} from '../ui/tiles.tsx';
+import {CardBoard, FitBoard, Tile, itemFor, membersLine} from '../ui/tiles.tsx';
 import {Qr} from '../ui/Qr.tsx';
 
 const SAVED = 'cw:host';
@@ -273,7 +273,7 @@ function NewWall({course, sections, onOpen}: {course: CourseId; sections: string
                     {p.id === 'custom'
                       ? 'your title + question · posts show straight away'
                       : p.card
-                        ? 'Each student · a photo + a message on six topics (with VIA and MBTI results) · private, deleted after two weeks'
+                        ? 'Each student · a photo + a message + VIA and MBTI results · private, deleted after two weeks'
                       : p.review
                         ? "Project groups · Ladpet gives each group another section's project to fix (screenshot or text), then shows Ajarn's version"
                       : p.companies
@@ -416,6 +416,14 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
     onClose();
   }
 
+  /** Returns false when the teacher pressed Cancel. An introduction card goes with its photo, message and name (Mew, 25 Dec 2026). */
+  async function removePost(id: string): Promise<boolean> {
+    const name = view.teams[id]?.name;
+    if (!confirm(preset.card ? `Delete ${name}'s post? The photo and the message are deleted and can't be brought back. The student can make a new post.` : `Remove "${name}" from the wall?`)) return false;
+    await host.remove(id);
+    return true;
+  }
+
   // Every post is a tile and all of them fit on the screen (Mew, 27 Oct 2026); click one for the big view.
   const tile = (id: string, style?: CSSProperties) => {
     const t = view.teams[id];
@@ -434,6 +442,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
         style={style}
         rkey={preset.review ? view.rkey[id] : undefined}
         onClick={() => setSpot(i)}
+        onDelete={preset.card && !ro ? () => void removePost(id) : undefined}
       />
     );
   };
@@ -451,7 +460,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
         <li>{preset.who === 'self' ? 'Type your nickname' : `Type everyone's nicknames — or tap your name if your ${preset.who === 'pair' ? 'partner' : 'group'} is already in`}</li>
         <li>
           {preset.card
-            ? 'Add your photo, write your message under it, then post'
+            ? 'Add your photo, write a message, type your test results, then post'
             : preset.review
             ? "Ladpet gives your group another section's Final Project — screenshot it, write your fixes on it, upload, then post"
             : preset.id === 'wk13-spot9'
@@ -556,7 +565,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
               {notPosted.length > 0 && ` · writing: ${notPosted.slice(0, 12).join(', ')}${notPosted.length > 12 ? ' …' : ''}`}
               {view.pub.locked ? ' · joining closed' : ''}
             </p>
-            {postedIds.length ? <FitBoard items={items} render={tile} /> : preset.topics ? <Topics preset={preset} /> : <p className="empty">Posts appear here as soon as they are posted.</p>}
+            {postedIds.length && preset.card ? <CardBoard ids={postedIds} render={tile} /> : postedIds.length ? <FitBoard items={items} render={tile} /> : preset.topics ? <Topics preset={preset} /> : <p className="empty">Posts appear here as soon as they are posted.</p>}
           </div>
         </div>
       ) : !view.pub.revealed ? (
@@ -657,9 +666,7 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
           index={spot}
           onIndex={setSpot}
           onRemove={ro ? undefined : async (id) => {
-            if (!confirm(`Remove "${view.teams[id]?.name}" from the wall?`)) return;
-            setSpot(null);
-            await host.remove(id);
+            if (await removePost(id)) setSpot(null);
           }}
         />
       )}
@@ -677,20 +684,31 @@ function WallScreen({host, view, onBack, onClose}: {host: WallHost; view: HostVi
   );
 }
 
-/** Before the first post, the projector shows what to write about. */
+/** Before the first post, the projector shows the suggested topics and the results to type. */
 function Topics({preset}: {preset: Preset}) {
+  const list = (rows: {en: string; th: string}[]) => (
+    <ul>
+      {rows.map((t) => (
+        <li key={t.en}>
+          {t.en} <span lang="th">{t.th}</span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="host-topics">
-      <h2>Write about these {preset.topics!.length} topics · เขียนให้ครบ {preset.topics!.length} หัวข้อ</h2>
-      <ol>
-        {preset.topics!.map((t) => (
-          <li key={t.starter}>
-            <b>{t.en}</b>
-            <span lang="th">{t.th}</span>
-            <i>{t.starter} …</i>
-          </li>
-        ))}
-      </ol>
+      <h2>
+        Suggested topics <span lang="th">หัวข้อแนะนำ</span>
+      </h2>
+      {list(preset.topics!)}
+      {preset.results && (
+        <>
+          <h2>
+            Your test results <span lang="th">ผลแบบทดสอบของคุณ</span>
+          </h2>
+          {list(preset.results.map((r) => ({en: r.label, th: r.th})))}
+        </>
+      )}
     </div>
   );
 }
@@ -786,7 +804,7 @@ function Spotlight({
             {p.photo && <span className="muted">Click the photo to zoom.</span>}
             {onRemove && (
               <button className="link" onClick={() => onRemove(id)}>
-                Remove
+                {preset.card ? 'Delete this post' : 'Remove'}
               </button>
             )}
             <button className="btn" onClick={() => onIndex(null)}>
